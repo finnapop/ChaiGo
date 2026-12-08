@@ -16,6 +16,7 @@
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700&family=Space+Grotesk:wght@400;600;700&display=swap"
       rel="stylesheet"
     />
+    <script src="./line-login.js" defer></script>
 
     <style>
       :root {
@@ -106,13 +107,12 @@
 
       .avatar-mark {
         display: block;
-        flex: 0 0 40px;
-        width: 40px;
-        height: 40px;
-        border: var(--border);
+        flex: 0 0 34px;
+        width: 34px;
+        height: 34px;
+        border: 2px solid var(--ink);
         border-radius: 50%;
         background: var(--yellow);
-        box-shadow: var(--shadow);
         overflow: hidden;
       }
 
@@ -124,21 +124,106 @@
       }
 
       .topbar__account {
+        position: relative;
         display: flex;
         grid-column: 2;
         grid-row: 1;
         align-items: center;
-        gap: 10px;
         flex: 0 0 auto;
       }
+
+      .line-login {
+        --line-shade: 0;
+        display: inline-flex;
+        align-items: center;
+        min-height: 48px;
+        border-radius: 8px;
+        background-color: #06c755;
+        background-image: linear-gradient(rgb(0 0 0 / var(--line-shade)), rgb(0 0 0 / var(--line-shade)));
+        color: #fff;
+        font-size: 14px;
+        font-weight: 700;
+        line-height: 1;
+        white-space: nowrap;
+      }
+
+      @media (hover: hover) {
+        .line-login:hover { --line-shade: 0.1; text-decoration: none; }
+      }
+
+      .line-login:active { --line-shade: 0.3; text-decoration: none; }
+
+      .line-login__icon {
+        display: grid;
+        align-self: stretch;
+        place-items: center;
+        border-right: 1px solid rgb(0 0 0 / 0.08);
+      }
+
+      .line-login__icon img { width: 44px; height: 44px; }
+      .line-login__label { padding-inline: 32px; }
 
       .topbar__user {
         display: flex;
         align-items: center;
         gap: 8px;
-        padding: 0;
-        border: 0;
+        min-height: 44px;
+        padding: 3px 10px 3px 3px;
+        border: var(--border);
         border-radius: 999px;
+        background: #fff;
+        box-shadow: 3px 3px 0 var(--ink);
+        color: var(--ink);
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+
+      .topbar__user::after {
+        content: "";
+        width: 6px;
+        height: 6px;
+        border-right: 2px solid;
+        border-bottom: 2px solid;
+        transform: translateY(-2px) rotate(45deg);
+      }
+
+      .topbar__user[aria-expanded="true"]::after { transform: translateY(2px) rotate(225deg); }
+
+      .line-login:focus-visible,
+      .topbar__user:focus-visible,
+      .account-menu__logout:focus-visible {
+        outline: 3px solid var(--blue);
+        outline-offset: 2px;
+      }
+
+      .user-name {
+        max-width: clamp(75px, 20vw, 144px);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .account-menu {
+        position: absolute;
+        inset-block-start: calc(100% + 10px);
+        inset-inline-end: 0;
+        z-index: 1;
+        min-width: 148px;
+        padding: 6px;
+        border: var(--border);
+        border-radius: 14px;
+        background: var(--cream);
+        box-shadow: 4px 4px 0 var(--ink);
+      }
+
+      .account-menu__logout {
+        width: 100%;
+        min-height: 44px;
+        padding: 8px 12px;
+        border: 2px solid transparent;
+        border-radius: 8px;
         background: transparent;
         color: var(--ink);
         font: inherit;
@@ -146,13 +231,21 @@
         cursor: pointer;
       }
 
-      .topbar__user:focus-visible {
-        outline: 3px solid var(--blue);
-        outline-offset: 4px;
+      .account-menu__logout:hover { background: var(--pink); border-color: var(--ink); }
+      .account-menu__logout:disabled { opacity: 0.6; cursor: wait; }
+
+      .topbar__auth-status:not(:empty) {
+        margin-block: 0 10px;
+        padding: 7px 12px;
+        border: 2px solid var(--ink);
+        border-radius: 10px;
+        background: var(--cream);
+        font-size: 14px;
+        font-weight: 700;
       }
 
-      .user-name { white-space: nowrap; }
-      #joinButton[hidden], .topbar__user[hidden] { display: none; }
+      .topbar__auth-status:empty { margin-block: 0; }
+      .topbar__account > [hidden] { display: none; }
 
       .brand__name {
         font-size: 18px;
@@ -1165,8 +1258,9 @@
         .topbar__inner { gap: 7px; padding: 8px 0; }
         .brand__logo { height: 34px; max-width: 100%; }
         .avatar-mark { flex-basis: 32px; width: 32px; height: 32px; }
-        .topbar__account { gap: 7px; }
-        .topbar__account .pill { padding: 7px 8px; font-size: 12px; }
+        .line-login { min-height: 44px; font-size: 13px; }
+        .line-login__icon img { width: 32px; height: 32px; }
+        .line-login__label { padding-inline: 24px; }
         .topbar__user { gap: 7px; font-size: 12px; }
         .menu-toggle { width: 42px; height: 42px; }
         .learning-grid { grid-template-columns: 1fr; }
@@ -1244,29 +1338,32 @@
           <a href="https://scheduler.zoom.us/22-terf3f/chaigo" target="_blank" rel="noopener noreferrer">レッスン予約</a>
         </nav>
 
-        <div class="topbar__account" role="group" aria-label="アカウント">
+        <div class="topbar__account" id="lineAccount" role="group" aria-label="アカウント">
+          <a id="lineLogin" class="line-login" href="/api/auth/line/login">
+            <span class="line-login__icon" aria-hidden="true">
+              <img src="./img/line-login-icon.png" width="44" height="44" alt="" />
+            </span>
+            <span class="line-login__label">LINEでログイン</span>
+          </a>
           <button
-            id="joinButton"
-            class="pill"
-            type="button"
-            aria-label="JOIN、Mock Login"
-          >
-            JOIN
-          </button>
-          <button
-            id="mockUserButton"
+            id="lineUser"
             class="topbar__user"
             type="button"
-            aria-label="ChaiGo User。クリックして未ログイン状態に戻る"
+            aria-controls="lineAccountMenu"
+            aria-expanded="false"
             hidden
           >
             <span class="avatar-mark" aria-hidden="true">
-              <img src="./avatar.png" alt="" />
+              <img id="lineAvatar" src="./avatar.png" referrerpolicy="no-referrer" alt="" />
             </span>
-            <span class="user-name">ChaiGo User</span>
+            <span class="user-name" id="lineDisplayName" dir="auto"></span>
           </button>
+          <div class="account-menu" id="lineAccountMenu" hidden>
+            <button class="account-menu__logout" id="lineLogout" type="button">ログアウト</button>
+          </div>
         </div>
       </div>
+      <p class="container topbar__auth-status" id="lineAuthStatus" role="status"></p>
     </header>
 
     <main>
@@ -1278,7 +1375,7 @@
             </h1>
             <iframe
               class="hero-islands"
-              src="./islands-five.html?embed=hero"
+              src="./home-islands.html?embed=hero"
               title="可互動的華語學習五座浮島 3D 世界"
               loading="eager"
               allow="fullscreen"
@@ -1317,34 +1414,34 @@
           <div class="learning-grid">
             <article class="learning-island-card">
               <span class="learning-island-card__icon" aria-hidden="true">♪</span>
-              <h3>聲調島</h3>
+              <h3>声調島</h3>
               <span class="learning-island-card__english">TONE ISLAND</span>
-              <p>聽辨四聲、跟讀發音，挑戰聲調遊戲。</p>
-              <a class="learning-island-card__link" href="./islands-five.html?island=tone#islandDetail">查看島嶼內容 →</a>
+              <p>四声を聞き分け、発音を練習して声調ゲームに挑戦。</p>
+              <a class="learning-island-card__link" href="./home-islands.html?island=tone#islandDetail">島の内容を見る →</a>
             </article>
 
             <article class="learning-island-card">
               <span class="learning-island-card__icon" aria-hidden="true">🔤</span>
-              <h3>拼音島</h3>
+              <h3>ピンイン島</h3>
               <span class="learning-island-card__english">PINYIN ISLAND</span>
-              <p>從聲母、韻母開始，練習看字拼讀。</p>
-              <a class="learning-island-card__link" href="./islands-five.html?island=pinyin#islandDetail">查看島嶼內容 →</a>
+              <p>声母・韻母から学び、漢字のピンインを読みます。</p>
+              <a class="learning-island-card__link" href="./home-islands.html?island=pinyin#islandDetail">島の内容を見る →</a>
             </article>
 
             <article class="learning-island-card">
               <span class="learning-island-card__icon" aria-hidden="true">💬</span>
-              <h3>對話島</h3>
+              <h3>会話島</h3>
               <span class="learning-island-card__english">CHAT ISLAND</span>
-              <p>和華語娘練習日常中文與口語表達。</p>
-              <a class="learning-island-card__link" href="./islands-five.html?island=conversation#islandDetail">查看島嶼內容 →</a>
+              <p>華語娘と日常会話や自然な口語表現を練習。</p>
+              <a class="learning-island-card__link" href="./home-islands.html?island=conversation#islandDetail">島の内容を見る →</a>
             </article>
 
             <article class="learning-island-card">
-              <span class="learning-island-card__icon" aria-hidden="true">🧋</span>
-              <h3>情境島</h3>
-              <span class="learning-island-card__english">SCENARIO ISLAND</span>
-              <p>夜市點餐、購物、問路與搭車情境。</p>
-              <a class="learning-island-card__link" href="./islands-five.html?island=situational#islandDetail">查看島嶼內容 →</a>
+              <span class="learning-island-card__icon" aria-hidden="true">📖</span>
+              <h3>文法島</h3>
+              <span class="learning-island-card__english">GRAMMAR ISLAND</span>
+              <p>語順や文型を学び、中国語の文を組み立てる練習。</p>
+              <a class="learning-island-card__link" href="./home-islands.html?island=grammar#islandDetail">島の内容を見る →</a>
             </article>
           </div>
         </div>
@@ -1386,30 +1483,6 @@
 
     <script>
       document.getElementById("year").textContent = new Date().getFullYear();
-
-      // Front-end only mock state. It always starts logged out on page load.
-      let isMockLoggedIn = false;
-      const joinButton = document.getElementById("joinButton");
-      const mockUserButton = document.getElementById("mockUserButton");
-
-      function renderMockLogin() {
-        joinButton.hidden = isMockLoggedIn;
-        mockUserButton.hidden = !isMockLoggedIn;
-      }
-
-      joinButton.addEventListener("click", () => {
-        isMockLoggedIn = true;
-        renderMockLogin();
-        mockUserButton.focus();
-      });
-
-      mockUserButton.addEventListener("click", () => {
-        isMockLoggedIn = false;
-        renderMockLogin();
-        joinButton.focus();
-      });
-
-      renderMockLogin();
 
       const menuToggle = document.getElementById("menuToggle");
       const primaryNav = document.getElementById("primaryNav");

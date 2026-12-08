@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fff0f7" />
+    <title>旗袍女孩 3D 預覽｜ChaiGo!</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js"
+        }
+      }
+    </script>
+    <style>
+      * { box-sizing: border-box; }
+      html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
+      body { background: radial-gradient(ellipse at 50% 38%, #fff 0%, #fff5fa 42%, #f8dce9 100%); }
+      main, canvas { display: block; width: 100%; height: 100%; }
+      canvas { touch-action: none; }
+    </style>
+  </head>
+  <body>
+    <main aria-label="旗袍女孩 3D 角色預覽">
+      <canvas id="character" aria-label="穿粉色旗袍、戴圓框眼鏡的 3D 女孩。拖曳旋轉，滾輪縮放。"></canvas>
+    </main>
+    <script type="module">
+      import * as THREE from "three";
+
+      const canvas = document.getElementById("character");
+      const renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.12;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+
+      const scene = new THREE.Scene();
+      const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.1, 40);
+      const target = new THREE.Vector3(0, 0.73, 0);
+      const orbit = new THREE.Spherical(5.7, 1.22, 0);
+      camera.zoom = 1.08;
+
+      scene.add(new THREE.HemisphereLight(0xfff5f8, 0x716273, 2.3));
+      const keyLight = new THREE.DirectionalLight(0xfff4e8, 3.1);
+      keyLight.position.set(-3.5, 6, 5);
+      scene.add(keyLight);
+      const fillLight = new THREE.DirectionalLight(0xdbe9ff, 1.1);
+      fillLight.position.set(4, 2, -3);
+      scene.add(fillLight);
+
+      function material(color, extra = {}) {
+        return new THREE.MeshStandardMaterial({ color, roughness: 0.58, ...extra });
+      }
+
+      function putMesh(parent, geometry, mat, position, options = {}) {
+        const mesh = new THREE.Mesh(geometry, mat);
+        mesh.position.set(...position);
+        if (options.rotation) mesh.rotation.set(...options.rotation);
+        if (options.scale) mesh.scale.set(...options.scale);
+        if (options.quaternion) mesh.quaternion.copy(options.quaternion);
+        parent.add(mesh);
+        return mesh;
+      }
+
+      const girl = new THREE.Group();
+      scene.add(girl);
+      const skin = material(0xffd9c2);
+      const hair = material(0x211c28);
+      const qipao = material(0xf078ae);
+      const skirtPink = material(0xff91c3);
+      const piping = material(0x20243b);
+      const flowerPink = material(0xff83bd);
+      const shoe = material(0x191821);
+      const eyeWhite = material(0xffffff);
+      const eyeDark = material(0x27232d);
+      const blush = new THREE.MeshBasicMaterial({ color: 0xff8297, transparent: true, opacity: 0.52, depthWrite: false });
+
+      const addLimb = (start, end, radius, mat) => {
+        const from = new THREE.Vector3(...start);
+        const to = new THREE.Vector3(...end);
+        const direction = to.clone().sub(from);
+        const length = direction.length();
+        const midpoint = from.clone().add(to).multiplyScalar(0.5);
+        const limb = putMesh(girl, new THREE.CapsuleGeometry(radius, Math.max(0.02, length - radius * 2), 4, 7), mat, [midpoint.x, midpoint.y, midpoint.z]);
+        limb.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), direction.normalize());
+      };
+
+      // Plain pink high-collar qipao with a soft, flared skirt.
+      const dressProfile = [
+        new THREE.Vector2(0.34, 0.18), new THREE.Vector2(0.35, 0.22),
+        new THREE.Vector2(0.31, 0.27), new THREE.Vector2(0.25, 0.32),
+        new THREE.Vector2(0.18, 0.38), new THREE.Vector2(0.17, 0.49),
+        new THREE.Vector2(0.21, 0.6), new THREE.Vector2(0.135, 0.7),
+      ];
+      putMesh(girl, new THREE.LatheGeometry(dressProfile, 14), qipao, [0, 0, 0]);
+      const petticoat = new THREE.LatheGeometry([
+        new THREE.Vector2(0.37, 0.18), new THREE.Vector2(0.38, 0.22),
+        new THREE.Vector2(0.34, 0.27), new THREE.Vector2(0.26, 0.32),
+      ], 16);
+      putMesh(girl, petticoat, skirtPink, [0, 0, 0]);
+      putMesh(girl, new THREE.CylinderGeometry(0.12, 0.135, 0.08, 12), qipao, [0, 0.69, 0]);
+      const collar = putMesh(girl, new THREE.TorusGeometry(0.12, 0.022, 7, 16), piping, [0, 0.73, 0]);
+      collar.rotation.x = Math.PI / 2;
+      const hem = putMesh(girl, new THREE.TorusGeometry(0.34, 0.018, 6, 24), piping, [0, 0.2, 0]);
+      hem.rotation.x = Math.PI / 2;
+      for (let ruffle = 0; ruffle < 14; ruffle += 1) {
+        const angle = (ruffle / 14) * Math.PI * 2;
+        putMesh(girl, new THREE.SphereGeometry(0.07, 8, 6), ruffle % 2 ? qipao : skirtPink,
+          [Math.cos(angle) * 0.315, 0.205, Math.sin(angle) * 0.315],
+          { scale: [1, 0.7, 0.8] });
+      }
+
+      for (const side of [-1, 1]) {
+        putMesh(girl, new THREE.SphereGeometry(0.105, 10, 8), qipao, [side * 0.2, 0.56, 0], { scale: [1, 0.86, 0.9] });
+        addLimb([side * 0.22, 0.49, 0.035], [side * 0.205, 0.38, 0.12], 0.047, skin);
+        addLimb([side * 0.205, 0.38, 0.12], [side * 0.035, 0.28, 0.22], 0.047, skin);
+        putMesh(girl, new THREE.CylinderGeometry(0.052, 0.058, 0.3, 9), skin, [side * 0.09, 0.15, 0.005]);
+        putMesh(girl, new THREE.SphereGeometry(0.075, 10, 8), shoe, [side * 0.09, 0.02, 0.065], { scale: [1.05, 0.55, 1.3] });
+      }
+      putMesh(girl, new THREE.SphereGeometry(0.082, 10, 8), skin, [0, 0.285, 0.22], { scale: [1.15, 0.72, 0.72] });
+      for (let finger = -1; finger <= 1; finger += 1) {
+        putMesh(girl, new THREE.CapsuleGeometry(0.018, 0.055, 3, 6), skin, [finger * 0.035, 0.235, 0.245], { rotation: [0, 0, -finger * 0.28] });
+      }
+
+      const head = new THREE.Group();
+      head.position.set(0, 1.04, 0.025);
+      girl.add(head);
+      putMesh(head, new THREE.SphereGeometry(0.34, 16, 14), skin, [0, 0, 0], { scale: [0.98, 1.02, 0.9] });
+      putMesh(head, new THREE.SphereGeometry(0.37, 16, 14), hair, [0, -0.025, -0.125], { scale: [1.04, 1.02, 0.78] });
+      putMesh(head, new THREE.SphereGeometry(0.35, 14, 12), hair, [0, 0.13, -0.055], { scale: [1.02, 0.78, 0.92] });
+      const bangsShape = new THREE.Shape();
+      bangsShape.moveTo(-0.28, 0.085);
+      bangsShape.quadraticCurveTo(-0.29, 0.38, 0, 0.39);
+      bangsShape.quadraticCurveTo(0.29, 0.38, 0.28, 0.085);
+      bangsShape.lineTo(-0.28, 0.085);
+      const bangs = new THREE.ExtrudeGeometry(bangsShape, {
+        depth: 0.075,
+        bevelEnabled: true,
+        bevelSegments: 2,
+        steps: 1,
+        bevelSize: 0.012,
+        bevelThickness: 0.012,
+      });
+      putMesh(head, bangs, hair, [0, 0, 0.24]);
+
+      function addFlatBlush(centerX, centerY) {
+        const geometry = new THREE.CircleGeometry(0.052, 28);
+        const positions = geometry.attributes.position;
+        const faceRadiusX = 0.34 * 0.98;
+        const faceRadiusY = 0.34 * 1.02;
+        const faceRadiusZ = 0.34 * 0.9;
+        const centerZ = faceRadiusZ * Math.sqrt(1 - (centerX / faceRadiusX) ** 2 - (centerY / faceRadiusY) ** 2);
+        for (let index = 0; index < positions.count; index += 1) {
+          const x = centerX + positions.getX(index);
+          const y = centerY + positions.getY(index);
+          const surfaceZ = faceRadiusZ * Math.sqrt(Math.max(0, 1 - (x / faceRadiusX) ** 2 - (y / faceRadiusY) ** 2));
+          positions.setZ(index, surfaceZ - centerZ + 0.001);
+        }
+        geometry.computeVertexNormals();
+        const patch = new THREE.Mesh(geometry, blush);
+        patch.position.set(centerX, centerY, centerZ);
+        head.add(patch);
+      }
+
+      for (const side of [-1, 1]) {
+        putMesh(head, new THREE.SphereGeometry(0.072, 11, 9), eyeWhite, [side * 0.125, 0.015, 0.282]);
+        putMesh(head, new THREE.SphereGeometry(0.043, 10, 8), eyeDark, [side * 0.125, 0.012, 0.33]);
+        putMesh(head, new THREE.SphereGeometry(0.018, 7, 6), eyeWhite, [side * 0.11, 0.034, 0.365]);
+        addFlatBlush(side * 0.205, -0.09);
+        const lashes = new THREE.CatmullRomCurve3([
+          new THREE.Vector3(side * 0.19, 0.055, 0.285),
+          new THREE.Vector3(side * 0.145, 0.088, 0.315),
+          new THREE.Vector3(side * 0.09, 0.07, 0.315),
+        ]);
+        putMesh(head, new THREE.TubeGeometry(lashes, 7, 0.012, 5, false), eyeDark, [0, 0, 0]);
+        for (let lash = 0; lash < 2; lash += 1) {
+          const lashStartX = side * (0.17 + lash * 0.022);
+          const lashCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(lashStartX, 0.073, 0.31),
+            new THREE.Vector3(lashStartX + side * 0.02, 0.105, 0.3),
+            new THREE.Vector3(lashStartX + side * 0.03, 0.12, 0.28),
+          ]);
+          putMesh(head, new THREE.TubeGeometry(lashCurve, 4, 0.008, 4, false), eyeDark, [0, 0, 0]);
+        }
+      }
+
+      const bunRadius = 0.19;
+      for (const side of [-1, 1]) {
+        putMesh(head, new THREE.SphereGeometry(bunRadius, 14, 12), hair, [side * 0.22, 0.34, -0.1], { scale: [1.08, 1, 0.98] });
+      }
+      const flowerCenter = new THREE.Vector3(0.3, 0.42, 0.075);
+      for (let petal = 0; petal < 5; petal += 1) {
+        const angle = (petal / 5) * Math.PI * 2;
+        putMesh(head, new THREE.SphereGeometry(0.055, 9, 7), flowerPink, [flowerCenter.x + Math.cos(angle) * 0.052, flowerCenter.y + Math.sin(angle) * 0.052, flowerCenter.z], { scale: [1, 0.78, 0.58] });
+      }
+      putMesh(head, new THREE.SphereGeometry(0.026, 8, 7), piping, [flowerCenter.x, flowerCenter.y, flowerCenter.z + 0.035]);
+      putMesh(head, new THREE.CircleGeometry(0.012, 14), new THREE.MeshBasicMaterial({ color: 0x713c49 }), [0, -0.15, 0.276]);
+
+      const shadow = new THREE.Mesh(
+        new THREE.CircleGeometry(0.58, 32),
+        new THREE.MeshBasicMaterial({ color: 0x715360, transparent: true, opacity: 0.12, depthWrite: false }),
+      );
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.scale.set(1, 0.38, 1);
+      shadow.position.set(0, -0.018, 0.04);
+      scene.add(shadow);
+
+      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let dragging = false;
+      let lastPointerX = 0;
+      let lastPointerY = 0;
+      let animationFrame = 0;
+
+      function updateCamera() {
+        const offset = new THREE.Vector3().setFromSpherical(orbit);
+        camera.position.copy(target).add(offset);
+        camera.lookAt(target);
+      }
+
+      function resize() {
+        const width = Math.max(1, window.innerWidth);
+        const height = Math.max(1, window.innerHeight);
+        const aspect = width / height;
+        const halfHeight = 1.08;
+        camera.left = -halfHeight * aspect;
+        camera.right = halfHeight * aspect;
+        camera.top = halfHeight;
+        camera.bottom = -halfHeight;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height, false);
+        updateCamera();
+      }
+
+      canvas.addEventListener("pointerdown", (event) => {
+        if (event.button !== 0 && event.pointerType === "mouse") return;
+        dragging = true;
+        lastPointerX = event.clientX;
+        lastPointerY = event.clientY;
+        canvas.setPointerCapture(event.pointerId);
+        event.preventDefault();
+      });
+      canvas.addEventListener("pointermove", (event) => {
+        if (!dragging) return;
+        const deltaX = event.clientX - lastPointerX;
+        const deltaY = event.clientY - lastPointerY;
+        lastPointerX = event.clientX;
+        lastPointerY = event.clientY;
+        orbit.theta -= deltaX * 0.008;
+        orbit.phi = THREE.MathUtils.clamp(orbit.phi + deltaY * 0.007, 0.52, 1.7);
+        updateCamera();
+      });
+      const stopDragging = () => { dragging = false; };
+      canvas.addEventListener("pointerup", stopDragging);
+      canvas.addEventListener("pointercancel", stopDragging);
+      canvas.addEventListener("contextmenu", (event) => event.preventDefault());
+      canvas.addEventListener("wheel", (event) => {
+        event.preventDefault();
+        camera.zoom = THREE.MathUtils.clamp(camera.zoom * Math.exp(-event.deltaY * 0.001), 0.75, 2.2);
+        camera.updateProjectionMatrix();
+      }, { passive: false });
+      window.addEventListener("resize", resize);
+      resize();
+
+      const clock = new THREE.Clock();
+      function render() {
+        animationFrame = window.requestAnimationFrame(render);
+        const elapsed = clock.getElapsedTime();
+        if (!reducedMotion) {
+          girl.position.y = Math.sin(elapsed * 1.4) * 0.018;
+          girl.rotation.z = Math.sin(elapsed * 0.8) * 0.012;
+        }
+        renderer.render(scene, camera);
+      }
+      render();
+      window.addEventListener("pagehide", () => {
+        window.cancelAnimationFrame(animationFrame);
+        renderer.dispose();
+      }, { once: true });
+    </script>
+  </body>
+</html>
