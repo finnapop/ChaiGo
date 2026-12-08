@@ -1,8 +1,13 @@
 (() => {
   "use strict";
 
-  const account = document.getElementById("lineAccount");
   const login = document.getElementById("lineLogin");
+
+  // Static copies send visitors to the deployed sign-in and callback host.
+  if (location.protocol === "file:" || location.hostname === "finnapop.github.io") return;
+  login.setAttribute("href", login.pathname);
+
+  const account = document.getElementById("lineAccount");
   const userButton = document.getElementById("lineUser");
   const avatar = document.getElementById("lineAvatar");
   const displayName = document.getElementById("lineDisplayName");
