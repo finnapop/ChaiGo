@@ -188,6 +188,30 @@
       .world-frame::before { top: 14%; left: 8%; width: 102px; height: 28px; transform: rotate(-12deg); }
       .world-frame::after { right: 7%; bottom: 18%; width: 136px; height: 33px; transform: rotate(10deg); }
 
+      .world-zoom-hint {
+        position: absolute;
+        z-index: 8;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        margin: 0;
+        padding: 20px;
+        background: rgb(0 0 0 / 56%);
+        color: #fff;
+        font-size: clamp(16px, 3.2vw, 22px);
+        font-weight: 800;
+        text-align: center;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 160ms ease, visibility 160ms ease;
+        pointer-events: none;
+      }
+
+      .world-frame.is-showing-zoom-hint:not(.is-fallback) .world-zoom-hint {
+        opacity: 1;
+        visibility: visible;
+      }
+
       .world-controls-hint {
         position: absolute;
         bottom: 29px;
@@ -205,7 +229,7 @@
         padding: 8px 12px;
         border: 2px solid var(--ink);
         border-radius: 14px;
-        background: #fff;
+        background: var(--yellow);
         box-shadow: 3px 3px 0 var(--ink);
         color: var(--ink);
         font: inherit;
@@ -272,6 +296,7 @@
         position: absolute;
         z-index: 3;
         display: grid;
+        width: max-content;
         min-width: 166px;
         gap: 1px;
         padding: 10px 13px 11px;
@@ -611,7 +636,7 @@
         font-size: 12px;
       }
 
-      @media (max-width: 760px) {
+      @media (max-width: 760px), (max-height: 460px) {
         html[data-embed="hero"] .island-hotspots { display: block; }
         html[data-embed="hero"] .island-hotspot {
           min-width: 0;
@@ -628,8 +653,15 @@
         }
         html[data-embed="hero"] .island-hotspot__subtitle,
         html[data-embed="hero"] .island-hotspot__detail { display: none; }
+      }
+
+      @media (max-width: 760px) {
         html[data-embed="hero"] .island-detail { grid-template-columns: 1fr; }
         html[data-embed="hero"] .island-detail__actions { justify-content: flex-start; }
+      }
+
+      @media (max-width: 680px) and (max-height: 460px) {
+        html[data-embed="hero"] .island-hotspot[data-island="pinyin"] { translate: 0 -34px; }
       }
     </style>
     <script type="importmap">
@@ -684,10 +716,11 @@
           </nav>
           <div class="panda-speech" id="pandaSpeech" role="status" aria-live="polite" hidden></div>
           <p class="world-message" id="worldMessage" role="status">3Dシーンを表示できませんでした。下の島カードから学習先を選べます。</p>
+          <p class="world-zoom-hint" aria-hidden="true">地図をクリックしてから、スクロールで拡大・縮小できます</p>
           <div class="world-controls-hint">
             <button class="world-controls-hint__button" id="worldControlsHint" type="button" aria-expanded="false" aria-label="操作説明を表示">
               <span class="world-controls-hint__label">操作ガイド</span>
-              <span class="world-controls-hint__details">左ドラッグ：左右回転・上下俯仰　右ドラッグ：位置移動　地図をクリック後、ホイール：拡大・縮小</span>
+              <span class="world-controls-hint__details">左ドラッグで視点を回転、右ドラッグで位置を移動。地図をクリックすると、スクロールで拡大・縮小できます。</span>
             </button>
           </div>
         </div>
@@ -850,7 +883,8 @@
       const camera = new THREE.OrthographicCamera(-9, 9, 5.4, -5.4, 0.1, 120);
       camera.position.set(0, 18, 24);
       camera.lookAt(0, 0.15, 0);
-      camera.zoom = heroEmbed ? 2.1 : 1;
+      const defaultZoom = heroEmbed ? 2.1 : 1;
+      camera.zoom = defaultZoom;
       camera.updateProjectionMatrix();
       const cameraTarget = new THREE.Vector3(0, 0.15, 0);
       const cameraOrbit = new THREE.Spherical().setFromVector3(camera.position.clone().sub(cameraTarget));
@@ -910,7 +944,7 @@
 
         const clickableMeshes = [];
         const islandGroups = new Map();
-        const labelAnchors = new Map();
+        const islandLabels = new Map();
         let conversationGirl = null;
         let conversationBubble = null;
         const pickRay = new THREE.Raycaster();
@@ -1624,44 +1658,47 @@
           addBench(group, id, -1.25, 0.18, 0.84);
           addBench(group, id, -0.08, 1.32, 0.84);
 
-          // A readable 3D billboard floats above the qipao guide.
-          const bubbleCanvas = document.createElement("canvas");
-          bubbleCanvas.width = 512;
-          bubbleCanvas.height = 224;
-          const context = bubbleCanvas.getContext("2d");
-          context.fillStyle = "#fff";
-          context.strokeStyle = "#111";
-          context.lineWidth = 10;
-          context.beginPath();
-          context.moveTo(54, 16);
-          context.lineTo(458, 16);
-          context.quadraticCurveTo(496, 16, 496, 54);
-          context.lineTo(496, 158);
-          context.quadraticCurveTo(496, 194, 458, 194);
-          context.lineTo(172, 194);
-          context.lineTo(128, 220);
-          context.lineTo(136, 194);
-          context.lineTo(54, 194);
-          context.quadraticCurveTo(16, 194, 16, 158);
-          context.lineTo(16, 54);
-          context.quadraticCurveTo(16, 16, 54, 16);
-          context.closePath();
-          context.fill();
-          context.stroke();
-          context.fillStyle = "#111";
-          context.textAlign = "center";
-          context.font = "900 43px 'Noto Sans JP', sans-serif";
-          context.fillText("你好！", 256, 91);
-          context.font = "800 34px 'Noto Sans JP', sans-serif";
-          context.fillText("一緒に中国語を話そう！", 256, 151);
-          const bubbleTexture = new THREE.CanvasTexture(bubbleCanvas);
-          bubbleTexture.colorSpace = THREE.SRGBColorSpace;
-          conversationBubble = new THREE.Sprite(new THREE.SpriteMaterial({ map: bubbleTexture, transparent: true, depthWrite: false }));
-          conversationBubble.position.set(0.45, 2.95, -0.62);
-          conversationBubble.userData.baseY = 2.95;
-          conversationBubble.scale.set(1.8, 0.79, 1);
-          group.add(conversationBubble);
-          addCherryBlossomTree(group, id, 1.22, -0.65, 0.57);
+          const cherryTree = new THREE.Group();
+          addCherryBlossomTree(cherryTree, id, 0, 0, 0.57);
+
+          const bubbleShape = new THREE.Shape();
+          bubbleShape.moveTo(-0.72, 0);
+          bubbleShape.bezierCurveTo(-0.72, 0.23, -0.4, 0.37, 0, 0.37);
+          bubbleShape.bezierCurveTo(0.41, 0.37, 0.72, 0.23, 0.72, 0);
+          bubbleShape.bezierCurveTo(0.72, -0.15, 0.48, -0.32, 0.15, -0.34);
+          bubbleShape.quadraticCurveTo(0.12, -0.44, 0, -0.51);
+          bubbleShape.quadraticCurveTo(-0.02, -0.42, -0.17, -0.34);
+          bubbleShape.bezierCurveTo(-0.33, -0.39, -0.72, -0.22, -0.72, 0);
+          bubbleShape.closePath();
+
+          const bubbleDepth = 0.28;
+          const bevelThickness = 0.1;
+          const bubbleGeometry = new THREE.ExtrudeGeometry(bubbleShape, {
+            depth: bubbleDepth, curveSegments: 12, bevelSize: 0.09, bevelThickness, bevelSegments: 4,
+          });
+          bubbleGeometry.translate(0, 0, -bubbleDepth / 2);
+          const bubbleFace = material(0xfffbf1, { flatShading: false, roughness: 0.45 });
+          const bubbleEdge = material(0xf1b57e, { flatShading: false, roughness: 0.5 });
+
+          conversationBubble = new THREE.Group();
+          conversationBubble.rotation.x = -0.24;
+          conversationBubble.scale.setScalar(0.67);
+          putMesh(conversationBubble, bubbleGeometry, [bubbleFace, bubbleEdge], [0, 0, 0], id);
+
+          const dotGeometry = new THREE.SphereGeometry(0.075, 12, 8);
+          dotGeometry.scale(1, 1, 0.64);
+          const dotMaterial = material(0xc74c86, { flatShading: false, roughness: 0.45 });
+          for (const x of [-0.24, 0, 0.24]) {
+            putMesh(conversationBubble, dotGeometry, dotMaterial, [x, 0.01, bubbleDepth / 2 + bevelThickness], id);
+          }
+
+          const canopyTop = new THREE.Box3().setFromObject(cherryTree, true).max.y;
+          const bubbleBottom = new THREE.Box3().setFromObject(conversationBubble, true).min.y;
+          conversationBubble.position.set(0.12, canopyTop - bubbleBottom + 0.14, 0);
+          cherryTree.add(conversationBubble);
+          cherryTree.position.set(1.22, 0, -0.65);
+          group.add(cherryTree);
+
           addPineTree(group, id, -1.2, -0.68, 0.68, 0x19795c);
           addLotusPond(group, id, -0.85, 0.82, 0.31);
           addIslandStream(group, id, [[-0.85, 0.82], [-0.3, 1.08], [0.35, 1.08], [0.98, 0.72], [1.42, 0.06]], 0.1);
@@ -1729,12 +1766,14 @@
           const labelPosition = {
             tone: [-0.82, 3.15, 0.35],
             pinyin: [0.82, 2.95, 0.25],
-            conversation: [0.7, 2.45, 0.1],
+            conversation: [0, 0.46, 0],
             grammar: [-0.35, 2.35, 0.05],
           }[data.id];
           anchor.position.set(...labelPosition);
-          group.add(anchor);
-          labelAnchors.set(data.id, anchor);
+          const labelParent = data.id === "conversation" ? conversationBubble : group;
+          labelParent.add(anchor);
+          const button = hotspotLayer.querySelector(`[data-island="${data.id}"]`);
+          if (button) islandLabels.set(data.id, { anchor, button });
         }
 
         islandData.forEach(createIsland);
@@ -2251,10 +2290,12 @@
           const aspect = width / height;
           const compactScale = width < 760 ? Math.min(0.68, 0.54 + aspect * 0.16) : aspect < 1.4 ? 0.9 : 1;
           const halfHeight = width < 760 ? 8.7 : aspect < 1.4 ? 7.8 : 7.4;
-          camera.left = -halfHeight * aspect;
-          camera.right = halfHeight * aspect;
-          camera.top = halfHeight;
-          camera.bottom = -halfHeight;
+          // Keep the conversation island's bubble in frame when the viewport is narrow.
+          const halfWidth = Math.max(halfHeight * aspect, 8.2 * compactScale * defaultZoom);
+          camera.left = -halfWidth;
+          camera.right = halfWidth;
+          camera.top = halfWidth / aspect;
+          camera.bottom = -camera.top;
           camera.updateProjectionMatrix();
           world.scale.setScalar(compactScale);
           renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, width < 760 ? 1.25 : 1.5));
@@ -2263,17 +2304,21 @@
         }
 
         function updateHotspotPositions() {
-          const bounds = frame.getBoundingClientRect();
-          const width = bounds.width;
-          const height = bounds.height;
-          for (const [id, anchor] of labelAnchors) {
-            const link = hotspotLayer.querySelector(`[data-island="${id}"]`);
-            if (!link) continue;
+          const { clientWidth: width, clientHeight: height } = frame;
+          const placements = [];
+          for (const [id, { anchor, button }] of islandLabels) {
             const projected = anchor.getWorldPosition(new THREE.Vector3()).project(camera);
-            const x = Math.min(width - 95, Math.max(95, (projected.x * 0.5 + 0.5) * width));
-            const y = Math.min(height - 28, Math.max(92, (-projected.y * 0.5 + 0.5) * height));
-            link.style.left = `${x}px`;
-            link.style.top = `${y}px`;
+            const isConversation = id === "conversation";
+            const horizontalInset = button.offsetWidth / 2 + 8;
+            const x = Math.min(width - horizontalInset, Math.max(horizontalInset, (projected.x * 0.5 + 0.5) * width));
+            const verticalInset = Math.max(button.offsetHeight + 8, isConversation ? 0 : 92);
+            const bubbleClearance = isConversation ? 4 : 0;
+            const y = Math.min(height - 28, Math.max(verticalInset, (-projected.y * 0.5 + 0.5) * height - bubbleClearance));
+            placements.push({ button, x, y });
+          }
+          for (const { button, x, y } of placements) {
+            button.style.left = `${x}px`;
+            button.style.top = `${y}px`;
           }
         }
 
@@ -2284,19 +2329,37 @@
           updateHotspotPositions();
         }
 
-        let wheelZoomEnabled = false;
-        frame.addEventListener("pointerdown", (event) => {
-          if (event.button === 0) wheelZoomEnabled = true;
-        }, true);
+        let zoomHintTimer;
+
+        function hideZoomHint() {
+          window.clearTimeout(zoomHintTimer);
+          frame.classList.remove("is-showing-zoom-hint");
+        }
+
+        frame.addEventListener("click", (event) => {
+          if (!event.defaultPrevented && event.pointerType !== "touch"
+              && event.target.closest("#islandWorld, .island-hotspot")) {
+            frame.classList.add("is-wheel-zoom-enabled");
+            hideZoomHint();
+          }
+        });
+        frame.addEventListener("pointerleave", () => frame.classList.remove("is-wheel-zoom-enabled"));
 
         frame.addEventListener("wheel", (event) => {
+          if (event.ctrlKey || event.deltaY === 0) return;
           const wheelDelta = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? frame.clientHeight : 1);
-          if (!wheelZoomEnabled) {
+          const isFallback = frame.classList.contains("is-fallback");
+          if (!frame.classList.contains("is-wheel-zoom-enabled") || isFallback) {
+            if (!isFallback) {
+              frame.classList.add("is-showing-zoom-hint");
+              window.clearTimeout(zoomHintTimer);
+              zoomHintTimer = window.setTimeout(hideZoomHint, 1200);
+            }
             if (heroEmbed && window.parent !== window) {
-              event.preventDefault();
               try {
-                window.parent.scrollBy(0, wheelDelta);
-              } catch (error) {
+                window.parent.scrollBy({ top: wheelDelta, behavior: "instant" });
+                event.preventDefault();
+              } catch {
                 // If embedded cross-origin, leave scrolling to the browser.
               }
             }
@@ -2613,10 +2676,6 @@
             conversationGirl.position.y = conversationGirl.userData.baseY + (reduceMotion ? 0 : Math.sin(elapsed * 1.7) * 0.025);
             conversationGirl.rotation.y = reduceMotion ? 0 : Math.sin(elapsed * 0.65) * 0.08;
           }
-          if (conversationBubble) {
-            conversationBubble.position.y = conversationBubble.userData.baseY + (reduceMotion ? 0 : Math.sin(elapsed * 1.1) * 0.045);
-          }
-
           for (const bird of birds) {
             bird.bird.position.x = bird.x + Math.sin(elapsed * 0.22 + bird.phase) * 0.42;
             bird.bird.position.y = bird.y + Math.sin(elapsed * 0.8 + bird.phase) * 0.07;

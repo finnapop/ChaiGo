@@ -136,12 +136,18 @@
         --line-shade: 0;
         display: inline-flex;
         align-items: center;
-        min-height: 48px;
-        border-radius: 8px;
+        min-height: 44px;
+      }
+
+      .line-login__face {
+        display: inline-flex;
+        align-items: center;
+        min-height: 32px;
+        border-radius: 6px;
         background-color: #06c755;
         background-image: linear-gradient(rgb(0 0 0 / var(--line-shade)), rgb(0 0 0 / var(--line-shade)));
         color: #fff;
-        font-size: 14px;
+        font-size: 12px;
         font-weight: 700;
         line-height: 1;
         white-space: nowrap;
@@ -160,8 +166,8 @@
         border-right: 1px solid rgb(0 0 0 / 0.08);
       }
 
-      .line-login__icon img { width: 44px; height: 44px; }
-      .line-login__label { padding-inline: 32px; }
+      .line-login__icon img { width: 24px; height: 24px; }
+      .line-login__label { padding-inline: 18px; }
 
       .topbar__user {
         display: flex;
@@ -1258,9 +1264,9 @@
         .topbar__inner { gap: 7px; padding: 8px 0; }
         .brand__logo { height: 34px; max-width: 100%; }
         .avatar-mark { flex-basis: 32px; width: 32px; height: 32px; }
-        .line-login { min-height: 44px; font-size: 13px; }
-        .line-login__icon img { width: 32px; height: 32px; }
-        .line-login__label { padding-inline: 24px; }
+        .line-login__face { min-height: 30px; font-size: 11px; }
+        .line-login__icon img { width: 22px; height: 22px; }
+        .line-login__label { padding-inline: 16px; }
         .topbar__user { gap: 7px; font-size: 12px; }
         .menu-toggle { width: 42px; height: 42px; }
         .learning-grid { grid-template-columns: 1fr; }
@@ -1334,16 +1340,19 @@
           <a href="./tonegame_pc.html">声調ゲーム</a>
           <a href="./pinyingame_pc.html">ピンインゲーム</a>
           <a href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">チャイ語娘とチャット</a>
+          <a href="./missions.html">ミッション</a>
           <a href="./record.html">学習記録</a>
           <a href="https://scheduler.zoom.us/22-terf3f/chaigo" target="_blank" rel="noopener noreferrer">レッスン予約</a>
         </nav>
 
         <div class="topbar__account" id="lineAccount" role="group" aria-label="アカウント">
           <a id="lineLogin" class="line-login" href="https://chai-go.vercel.app/api/auth/line/login">
-            <span class="line-login__icon" aria-hidden="true">
-              <img src="./img/line-login-icon.png" width="44" height="44" alt="" />
+            <span class="line-login__face">
+              <span class="line-login__icon" aria-hidden="true">
+                <img src="./img/line-login-icon.png" width="24" height="24" alt="" />
+              </span>
+              <span class="line-login__label">LINEでログイン</span>
             </span>
-            <span class="line-login__label">LINEでログイン</span>
           </a>
           <button
             id="lineUser"

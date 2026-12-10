@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fff7ef" />
+    <meta name="description" content="毎日の中国語ミッションに挑戦して、チェックインやゲームで貯めたポイントをバッジと交換しよう。" />
+    <title>学習ミッション｜チャイ語娘 ChaiGo!</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700;800&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./tonegame_pc.css" />
+    <link rel="stylesheet" href="./missions.css" />
+    <script defer src="./mockLearningService.js"></script>
+    <script defer src="./mockPinyinLearningService.js"></script>
+    <script type="module" src="./missions.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar__inner">
+        <a class="brand" href="./index.html" aria-label="チャイ語娘 ChaiGo! ホーム">
+          <img class="brand__logo" src="./logo.png" alt="チャイ語娘 ChaiGo!" />
+        </a>
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="メニューを開く" aria-expanded="false" aria-controls="primaryNav">
+          <span></span><span></span><span></span>
+        </button>
+        <nav class="nav" id="primaryNav" aria-label="メインナビゲーション">
+          <a href="./tonegame_pc.html">声調ゲーム</a>
+          <a href="./pinyingame_pc.html">ピンインゲーム</a>
+          <a href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">チャイ語娘とチャット</a>
+          <a href="./missions.html" aria-current="page">ミッション</a>
+          <a href="./record.html">学習記録</a>
+          <a href="https://scheduler.zoom.us/22-terf3f/chaigo" target="_blank" rel="noopener noreferrer">レッスン予約</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="mission-hero" aria-labelledby="mission-title">
+        <div class="container mission-hero__inner">
+          <div>
+            <p class="mission-date"><time id="mission-date"></time></p>
+            <h1 id="mission-title">学習ミッション</h1>
+            <p>チェックインと中国語ゲームで、毎日ポイントを貯めよう。</p>
+          </div>
+          <div class="panel mission-wallet">
+            <span class="mission-icon" aria-hidden="true">🪙</span>
+            <div>
+              <p>使えるポイント</p>
+              <strong><span id="point-balance">—</span> <small>pt</small></strong>
+              <p class="mission-muted">累計獲得 <span id="point-earned">—</span> pt</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <div class="container mission-board">
+        <p id="mission-error" class="mission-feedback mission-feedback--error" role="status" hidden></p>
+        <p id="mission-status" class="mission-feedback" role="status">学習データを読み込んでいます…</p>
+        <noscript><p>学習ミッションを使うには、JavaScript を有効にしてください。</p></noscript>
+
+        <div class="mission-grid">
+          <section class="panel mission-panel" aria-labelledby="daily-title">
+            <div class="mission-heading">
+              <h2 id="daily-title">今日のミッション</h2>
+              <span id="daily-count" class="mission-chip">— / 3 完了</span>
+            </div>
+            <progress id="daily-progress" max="3" value="0" aria-labelledby="daily-title"></progress>
+            <ul class="daily-list">
+              <li class="daily-task" data-task="checkin">
+                <span class="mission-icon mission-icon--mint" aria-hidden="true">✓</span>
+                <div class="daily-task__copy"><h3>チェックイン</h3><p>1日1回、学習のスタートを記録。</p></div>
+                <span class="mission-chip" data-task-points></span>
+                <button class="btn mission-action" id="check-in" type="button" disabled>チェックイン</button>
+              </li>
+              <li class="daily-task" data-task="tone">
+                <span class="mission-icon mission-icon--pink" aria-hidden="true">♪</span>
+                <div class="daily-task__copy"><h3>声調ゲーム</h3><p>レベルを選んで、1ラウンド完了する。</p></div>
+                <span class="mission-chip" data-task-points></span>
+                <a class="btn mission-action" href="./tonegame_pc.html">挑戦する <span aria-hidden="true">→</span></a>
+                <span class="mission-done" data-task-done hidden>✓ 達成済み</span>
+              </li>
+              <li class="daily-task" data-task="pinyin">
+                <span class="mission-icon mission-icon--blue" aria-hidden="true">拼</span>
+                <div class="daily-task__copy"><h3>ピンインゲーム</h3><p>レベルを選んで、1ラウンド完了する。</p></div>
+                <span class="mission-chip" data-task-points></span>
+                <a class="btn mission-action" href="./pinyingame_pc.html">挑戦する <span aria-hidden="true">→</span></a>
+                <span class="mission-done" data-task-done hidden>✓ 達成済み</span>
+              </li>
+            </ul>
+            <p class="mission-note">毎日 0:00（日本時間）に更新。ゲームのポイントは各ゲームにつき1日1回獲得できます。</p>
+          </section>
+
+          <section class="panel mission-panel streak-panel" aria-labelledby="streak-title">
+            <div class="mission-heading"><h2 id="streak-title">連続チェックイン</h2></div>
+            <div class="streak-count">
+              <span class="mission-icon" aria-hidden="true">🔥</span>
+              <p><strong id="current-streak">—</strong> 日連続</p>
+            </div>
+            <p class="streak-best">最長記録 <strong id="longest-streak">—</strong> 日</p>
+            <ol id="streak-week" class="streak-week" aria-label="直近7日間のチェックイン"></ol>
+          </section>
+        </div>
+
+        <section class="panel mission-panel" aria-labelledby="rewards-title">
+          <div class="mission-heading"><h2 id="rewards-title">ポイント交換所</h2></div>
+          <p class="mission-section-copy">貯めたポイントで、デジタルバッジを集めよう。</p>
+          <ul id="mission-rewards" class="mission-rewards"></ul>
+        </section>
+
+        <section class="panel mission-panel" aria-labelledby="history-title">
+          <div class="mission-heading mission-heading--history">
+            <h2 id="history-title">学習履歴</h2>
+            <a class="mission-text-link" href="./record.html">ゲームの回答と成績を見る <span aria-hidden="true">→</span></a>
+          </div>
+          <p id="history-empty" class="mission-section-copy" hidden>まだ履歴がありません。チェックインやゲームから始めましょう。</p>
+          <ul id="mission-history" class="mission-history"></ul>
+          <button id="history-more" class="btn mission-action" type="button" hidden>さらに表示</button>
+        </section>
+        <p class="mission-note mission-board__note">学習履歴とポイントは、このブラウザーに保存されます。</p>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer__inner">
+        <a href="./index.html" class="footer-brand"><img src="./logo.png" alt="チャイ語娘 ChaiGo!" /></a>
+        <p>台湾華語を楽しく学ぼう</p>
+      </div>
+    </footer>
+  </body>
+</html>
