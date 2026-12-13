@@ -91,7 +91,7 @@
       }
 
       .back-link:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
-      .back-link:focus-visible, .island-hotspot:focus-visible, .island-card__link:focus-visible {
+      .back-link:focus-visible, .island-hotspot:focus-visible, .island-card:focus-visible {
         outline: 4px solid var(--blue);
         outline-offset: 4px;
       }
@@ -421,7 +421,7 @@
         font-size: 20px;
       }
       .island-detail__start:hover, .island-detail__close:hover { transform: translate(-1px, -1px); }
-      .island-detail__start:focus-visible, .island-detail__close:focus-visible, .island-card__select:focus-visible {
+      .island-detail__start:focus-visible, .island-detail__close:focus-visible {
         outline: 4px solid var(--blue);
         outline-offset: 3px;
       }
@@ -434,7 +434,6 @@
       }
 
       .island-card {
-        position: relative;
         display: flex;
         min-height: 180px;
         flex-direction: column;
@@ -444,6 +443,19 @@
         border-radius: 20px;
         background: #fff;
         box-shadow: 5px 5px 0 var(--ink);
+        transition: transform 140ms ease, box-shadow 140ms ease;
+      }
+
+      @media (hover: hover) {
+        .island-card:hover {
+          box-shadow: 6px 6px 0 var(--ink);
+          transform: translate(-1px, -1px);
+        }
+      }
+
+      .island-card:active {
+        box-shadow: 3px 3px 0 var(--ink);
+        transform: translate(2px, 2px);
       }
 
       .island-card:nth-child(1) { background: #fff3fb; }
@@ -471,50 +483,12 @@
       .island-card__english { margin: 3px 0 7px; font-size: 11px; font-weight: 900; letter-spacing: .08em; }
       .island-card p { margin: 0 0 14px; font-size: 13px; font-weight: 600; }
 
-      .island-card__link {
-        display: inline-flex;
-        min-height: 40px;
-        align-items: center;
-        gap: 8px;
+      .island-card__action {
         margin-top: auto;
-        padding: 8px 12px;
-        border: 2px solid var(--ink);
-        border-radius: 12px;
-        background: #fff;
-        box-shadow: 3px 3px 0 var(--ink);
-        font-size: 13px;
-        font-weight: 900;
-      }
-
-      .island-card__link:hover { transform: translate(-1px, -1px); }
-
-      .island-card__select {
-        margin-top: auto;
-        padding: 0;
-        border: 0;
-        background: transparent;
-        color: var(--ink);
-        font: inherit;
         font-size: 13px;
         font-weight: 900;
         text-decoration: underline;
-        cursor: pointer;
       }
-      .island-card__select:hover { text-decoration: none; }
-      .island-card__fallback-link {
-        display: none;
-        align-items: center;
-        gap: 7px;
-        margin-top: 8px;
-        padding: 7px 10px;
-        border: 2px solid var(--ink);
-        border-radius: 11px;
-        background: #fff;
-        box-shadow: 3px 3px 0 var(--ink);
-        font-size: 12px;
-        font-weight: 900;
-      }
-      .world-frame.is-fallback ~ .island-list .island-card__fallback-link { display: inline-flex; }
 
       @media (max-width: 1040px) {
         .island-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -538,27 +512,26 @@
         .world-controls-hint__button { max-width: calc(100vw - 48px); padding: 7px 9px; font-size: 11px; }
         .island-hotspots { display: none; }
         .island-list { display: grid; grid-template-columns: 1fr; gap: 12px; }
-        .island-card { min-height: 0; display: grid; grid-template-columns: 48px 1fr auto; align-items: center; column-gap: 12px; padding: 13px; }
+        .island-card { min-height: 0; display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; column-gap: 12px; padding: 13px; }
         .island-card__icon { grid-column: 1; grid-row: 1 / span 3; margin: 0; }
         .island-card h2, .island-card__english, .island-card p { grid-column: 2; }
         .island-card h2 { font-size: 16px; }
         .island-card__english { margin: 2px 0 4px; }
         .island-card p { margin: 0; font-size: 12px; }
-        .island-card__link { grid-column: 3; grid-row: 1 / span 3; min-height: 38px; margin: 0; padding: 6px 9px; font-size: 12px; }
-        .island-card__select { grid-column: 2; margin-top: 8px; justify-self: start; }
+        .island-card__action { grid-column: 2; margin-top: 8px; justify-self: start; }
         .island-detail { grid-template-columns: 1fr; gap: 12px; padding: 18px; }
         .island-detail__actions { justify-content: flex-start; }
       }
 
       @media (max-width: 420px) {
         .world-frame { min-height: 520px; }
-        .island-card { grid-template-columns: 42px 1fr; }
+        .island-card { grid-template-columns: 42px minmax(0, 1fr); }
         .island-card__icon { width: 38px; height: 38px; }
-        .island-card__link { grid-column: 2; grid-row: auto; justify-self: start; margin-top: 9px; }
       }
 
       @media (prefers-reduced-motion: reduce) {
         *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+        .island-card:is(:hover, :active) { transform: none; }
       }
 
       html[data-embed="hero"],
@@ -738,40 +711,36 @@
           <button class="island-detail__close" id="islandDetailClose" type="button" aria-label="島の説明を閉じる">×</button>
         </section>
 
-        <div class="island-list" aria-label="島と学習内容">
-          <article class="island-card">
+        <nav class="island-list" aria-label="島と学習内容">
+          <a class="island-card" href="./tonegame_pc.html" aria-label="声調ゲームを始める">
             <span class="island-card__icon" aria-hidden="true">♪</span>
             <h2>声調島</h2>
             <span class="island-card__english">TONE ISLAND</span>
             <p>四声を聞き分け、発音を練習して声調ゲームに挑戦。</p>
-            <button class="island-card__select" type="button" data-open-island="tone">島の内容を見る →</button>
-            <a class="island-card__fallback-link" href="./tonegame_pc.html">声調ゲームを始める →</a>
-          </article>
-          <article class="island-card">
+            <span class="island-card__action">声調ゲームを始める →</span>
+          </a>
+          <a class="island-card" href="./pinyingame_pc.html" aria-label="ピンインゲームを始める">
             <span class="island-card__icon" aria-hidden="true">🔤</span>
             <h2>ピンイン島</h2>
             <span class="island-card__english">PINYIN ISLAND</span>
             <p>声母・韻母から学び、漢字のピンインを読みます。</p>
-            <button class="island-card__select" type="button" data-open-island="pinyin">島の内容を見る →</button>
-            <a class="island-card__fallback-link" href="./pinyingame_pc.html">ピンインゲームを始める →</a>
-          </article>
-          <article class="island-card">
+            <span class="island-card__action">ピンインゲームを始める →</span>
+          </a>
+          <a class="island-card" href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="会話島でAI会話を始める（新しいタブ）">
             <span class="island-card__icon" aria-hidden="true">💬</span>
             <h2>会話島</h2>
             <span class="island-card__english">CHAT ISLAND</span>
             <p>華語娘と日常会話や自然な口語表現を練習します。</p>
-            <button class="island-card__select" type="button" data-open-island="conversation">島の内容を見る →</button>
-            <a class="island-card__fallback-link" href="https://aituber-kit-dhzs.vercel.app/" target="_blank" rel="noopener noreferrer">AI会話を始める ↗</a>
-          </article>
-          <article class="island-card">
+            <span class="island-card__action">AI会話を始める ↗</span>
+          </a>
+          <a class="island-card" href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="AI会話で文法を練習（新しいタブ）">
             <span class="island-card__icon" aria-hidden="true">📖</span>
             <h2>文法島</h2>
             <span class="island-card__english">GRAMMAR ISLAND</span>
             <p>語順や文型を学び、中国語の文を組み立てます。</p>
-            <button class="island-card__select" type="button" data-open-island="grammar">島の内容を見る →</button>
-            <a class="island-card__fallback-link" href="https://aituber-kit-dhzs.vercel.app/" target="_blank" rel="noopener noreferrer">AI会話で文法を練習 ↗</a>
-          </article>
-        </div>
+            <span class="island-card__action">AI会話で文法を練習 ↗</span>
+          </a>
+        </nav>
       </section>
     </main>
 
@@ -844,7 +813,7 @@
           soil: 0x87602b,
           accent: 0xffa52f,
           blockers: [[0.35, -0.7, 0.3], [-0.85, 0.82, 0.28], [1.42, 0.06, 0.18], [-1.2, -0.68, 0.26], [1.22, -0.65, 0.24], [-0.98, 0.52, 0.35], [-0.08, 1.32, 0.3], [-0.3, 1.08, 0.22], [0.35, 1.08, 0.22]],
-          route: "https://aituber-kit-dhzs.vercel.app/",
+          route: "https://chaigo-aituber-kit.vercel.app/",
         },
         {
           id: "grammar",
@@ -860,7 +829,7 @@
           soil: 0x8f5b78,
           accent: 0xff8fe9,
           blockers: [[0.55, -0.55, 0.62], [-0.82, 0.4, 0.55], [0.52, 0.85, 0.55], [0.05, -1.2, 0.25], [-1.43, -0.12, 0.22], [1.45, -0.82, 0.22], [1.42, -0.48, 0.22], [-1.42, -0.45, 0.2], [-1.35, 0.16, 0.15], [1.48, -0.06, 0.15], [0.1, -1.63, 0.35], [-1.28, -1.02, 0.25], [1.63, 0.25, 0.18], [0.48, -1.02, 0.22], [0.86, -0.72, 0.22], [1.28, -0.34, 0.22]],
-          route: "https://aituber-kit-dhzs.vercel.app/",
+          route: "https://chaigo-aituber-kit.vercel.app/",
         },
       ];
 
@@ -2625,12 +2594,6 @@
           button.addEventListener("click", () => showIslandDetails(button.dataset.island));
         });
 
-        document.querySelectorAll("[data-open-island]").forEach((button) => {
-          button.addEventListener("click", () => {
-            showIslandDetails(button.dataset.openIsland);
-            islandDetail.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "nearest" });
-          });
-        });
         document.getElementById("islandDetailClose").addEventListener("click", closeIslandDetails);
 
         const controlsHintButton = document.getElementById("worldControlsHint");
