@@ -971,6 +971,24 @@
         background: #fff;
         box-shadow: 5px 5px 0 var(--ink);
         color: var(--ink);
+        transition: transform 140ms ease, box-shadow 140ms ease;
+      }
+
+      @media (hover: hover) {
+        .learning-island-card:hover {
+          box-shadow: 6px 6px 0 var(--ink);
+          transform: translate(-1px, -1px);
+        }
+      }
+
+      .learning-island-card:hover { text-decoration: none; }
+      .learning-island-card:active {
+        box-shadow: 3px 3px 0 var(--ink);
+        transform: translate(2px, 2px);
+      }
+      .learning-island-card:focus-visible {
+        outline: 4px solid var(--blue);
+        outline-offset: 3px;
       }
 
       .learning-island-card:nth-child(1) { background: #fff3fb; }
@@ -997,16 +1015,11 @@
       .learning-island-card h3 { margin: 0; font-size: 19px; line-height: 1.2; }
       .learning-island-card__english { margin: 3px 0 7px; font-size: 11px; font-weight: 900; letter-spacing: .08em; }
       .learning-island-card p { margin: 0 0 14px; font-size: 13px; font-weight: 600; }
-      .learning-island-card__link {
+      .learning-island-card__action {
         margin-top: auto;
         font-size: 13px;
         font-weight: 900;
         text-decoration: underline;
-      }
-      .learning-island-card__link:hover { text-decoration: none; }
-      .learning-island-card__link:focus-visible {
-        outline: 4px solid var(--blue);
-        outline-offset: 3px;
       }
 
       .lesson-card {
@@ -1314,6 +1327,8 @@
 
       @media (prefers-reduced-motion: reduce) {
         .hero-art__layer { will-change: auto; }
+        .learning-island-card { transition: none; }
+        .learning-island-card:is(:hover, :active) { transform: none; }
       }
     </style>
   </head>
@@ -1421,37 +1436,37 @@
           </div>
 
           <div class="learning-grid">
-            <article class="learning-island-card">
+            <a class="learning-island-card" href="./home-islands.html?island=tone#islandDetail" aria-label="声調島の内容を見る">
               <span class="learning-island-card__icon" aria-hidden="true">♪</span>
               <h3>声調島</h3>
               <span class="learning-island-card__english">TONE ISLAND</span>
               <p>四声を聞き分け、発音を練習して声調ゲームに挑戦。</p>
-              <a class="learning-island-card__link" href="./home-islands.html?island=tone#islandDetail">島の内容を見る →</a>
-            </article>
+              <span class="learning-island-card__action">島の内容を見る →</span>
+            </a>
 
-            <article class="learning-island-card">
+            <a class="learning-island-card" href="./home-islands.html?island=pinyin#islandDetail" aria-label="ピンイン島の内容を見る">
               <span class="learning-island-card__icon" aria-hidden="true">🔤</span>
               <h3>ピンイン島</h3>
               <span class="learning-island-card__english">PINYIN ISLAND</span>
               <p>声母・韻母から学び、漢字のピンインを読みます。</p>
-              <a class="learning-island-card__link" href="./home-islands.html?island=pinyin#islandDetail">島の内容を見る →</a>
-            </article>
+              <span class="learning-island-card__action">島の内容を見る →</span>
+            </a>
 
-            <article class="learning-island-card">
+            <a class="learning-island-card" href="./home-islands.html?island=conversation#islandDetail" aria-label="会話島の内容を見る">
               <span class="learning-island-card__icon" aria-hidden="true">💬</span>
               <h3>会話島</h3>
               <span class="learning-island-card__english">CHAT ISLAND</span>
               <p>華語娘と日常会話や自然な口語表現を練習。</p>
-              <a class="learning-island-card__link" href="./home-islands.html?island=conversation#islandDetail">島の内容を見る →</a>
-            </article>
+              <span class="learning-island-card__action">島の内容を見る →</span>
+            </a>
 
-            <article class="learning-island-card">
+            <a class="learning-island-card" href="./home-islands.html?island=grammar#islandDetail" aria-label="文法島の内容を見る">
               <span class="learning-island-card__icon" aria-hidden="true">📖</span>
               <h3>文法島</h3>
               <span class="learning-island-card__english">GRAMMAR ISLAND</span>
               <p>語順や文型を学び、中国語の文を組み立てる練習。</p>
-              <a class="learning-island-card__link" href="./home-islands.html?island=grammar#islandDetail">島の内容を見る →</a>
-            </article>
+              <span class="learning-island-card__action">島の内容を見る →</span>
+            </a>
           </div>
         </div>
       </section>
