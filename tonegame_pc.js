@@ -25,7 +25,6 @@ const elements = Object.fromEntries(
   [
     "home-screen", "ready-content", "game-content", "result-content",
     "record-status", "start-game", "start-game-label", "setup-message",
-    "menuToggle", "primaryNav",
     "game-level-label", "session-label", "question-progress", "progress-fill", "play-audio", "audio-error",
     "audio-instruction", "answer-prompt",
     "answer-grid", "answer-feedback", "show-answer-explanation", "answer-explanation",
@@ -546,24 +545,7 @@ elements["retry-complete"].addEventListener("click", persistCompletion);
 elements["retry-game"].addEventListener("click", startGame);
 elements["result-home"].addEventListener("click", returnToReady);
 
-function closePrimaryNav() {
-  elements.menuToggle.setAttribute("aria-expanded", "false");
-  elements.menuToggle.setAttribute("aria-label", "メニューを開く");
-  elements.primaryNav.classList.remove("is-open");
-}
-
-elements.menuToggle.addEventListener("click", () => {
-  const isOpen = elements.menuToggle.getAttribute("aria-expanded") === "true";
-  elements.menuToggle.setAttribute("aria-expanded", String(!isOpen));
-  elements.menuToggle.setAttribute("aria-label", isOpen ? "メニューを開く" : "メニューを閉じる");
-  elements.primaryNav.classList.toggle("is-open", !isOpen);
-});
-elements.primaryNav.querySelectorAll("a, button").forEach((item) => {
-  item.addEventListener("click", closePrimaryNav);
-});
-
 document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closePrimaryNav();
   if (state.view !== "setup" || state.phase !== "playing" || !/^[1-4]$/.test(event.key)) return;
   if (event.target instanceof HTMLElement && (event.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName))) return;
   const button = elements["answer-grid"].querySelector(`[data-answer="${event.key}"]`);

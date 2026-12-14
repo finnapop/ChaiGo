@@ -134,6 +134,7 @@ function renderProgress(games) {
   date.dateTime = today;
   date.textContent = todayFormat.format(new Date(`${today}T00:00:00+09:00`));
   element("point-balance").textContent = number.format(balance);
+  element("rewards-balance").textContent = number.format(balance);
   element("point-earned").textContent = number.format(earned);
 
   let completed = 0;
@@ -217,21 +218,5 @@ window.addEventListener("storage", (event) => {
 });
 window.addEventListener("pageshow", (event) => { if (event.persisted) refreshProgress(); });
 document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshProgress(); });
-
-const menuToggle = element("menuToggle");
-const primaryNav = element("primaryNav");
-function setMenu(open) {
-  menuToggle.setAttribute("aria-expanded", String(open));
-  menuToggle.setAttribute("aria-label", open ? "メニューを閉じる" : "メニューを開く");
-  primaryNav.classList.toggle("is-open", open);
-}
-menuToggle.addEventListener("click", () => setMenu(menuToggle.getAttribute("aria-expanded") === "false"));
-primaryNav.querySelectorAll("a").forEach((link) => link.addEventListener("click", () => setMenu(false)));
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && menuToggle.getAttribute("aria-expanded") === "true") {
-    setMenu(false);
-    menuToggle.focus();
-  }
-});
 
 refreshProgress();

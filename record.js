@@ -2,32 +2,21 @@ const toneGameData = window.ChaiGoToneGameData;
 const toneLearningService = window.ChaiGoMockLearningService;
 const pinyinLearningService = window.ChaiGoMockPinyinLearningService;
 
-if (!toneGameData || !toneLearningService || !pinyinLearningService) {
-  const status = document.getElementById("records-message");
-  if (status) status.textContent = "学習記録のスクリプトを読み込めませんでした。ページを再読み込みしてください。";
-  throw new Error("Learning records dependencies failed to load.");
-}
-
-const { TONE_OPTIONS, ANSWER_OPTIONS_BY_LEVEL } = toneGameData;
-const { getLearningStats: getToneLearningStats, getSessionHistory: getToneSessionHistory } = toneLearningService;
-const { getLearningStats: getPinyinLearningStats, getSessionHistory: getPinyinSessionHistory } = pinyinLearningService;
-
-const LEVEL_TITLES = {
-  1: "LV1｜基本の声調",
-  2: "LV2｜ステップアップ",
-  3: "LV3｜声調チャレンジ",
-  4: "LV4｜上級チャレンジ",
-};
+const LEVEL_TITLES = Object.fromEntries((toneGameData?.LEVELS || []).map(({ id, title }) => [id, title]));
+const PINYIN_LEVEL_TITLES = { 1: "LV1｜単漢字", 2: "LV2｜二字語", 3: "LV3｜短文" };
+const dateFormat = new Intl.DateTimeFormat("ja-JP", {
+  year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
+});
 
 const elements = Object.fromEntries(
   [
     "records-message", "records-summary", "level-count-list", "history-list", "history-count",
-    "refresh-records", "menuToggle", "primaryNav",
+    "refresh-records",
   ].map((id) => [id, document.getElementById(id)]),
 );
 
 function toneLabel(tone, level = 1) {
-  const options = ANSWER_OPTIONS_BY_LEVEL[level] || TONE_OPTIONS;
+  const options = toneGameData.ANSWER_OPTIONS_BY_LEVEL[level] || toneGameData.TONE_OPTIONS;
   const option = options.find((entry) => entry.value === Number(tone));
   return option ? `${option.label}（${option.contour}）` : "—";
 }
@@ -36,9 +25,7 @@ function prettyDate(value) {
   if (!value) return "未完了";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "日時不明";
-  return new Intl.DateTimeFormat("ja-JP", {
-    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit",
-  }).format(date);
+  return dateFormat.format(date);
 }
 
 function summaryCard(label, value) {
@@ -61,7 +48,8 @@ function renderSession(session) {
   top.className = "history-card__top";
   const title = document.createElement("strong");
   title.className = "history-card__title";
-  const levelTitle = isPinyin ? `ピンイン LV${session.level}｜単漢字` : LEVEL_TITLES[session.level] || `LV${session.level}`;
+  const titles = isPinyin ? PINYIN_LEVEL_TITLES : LEVEL_TITLES;
+  const levelTitle = `${isPinyin ? "ピンイン" : "声調"} ${titles[session.level] || `LV${session.level}`}`;
   title.textContent = `${levelTitle} · ${session.status === "completed" ? `${session.score} / ${session.total_questions} 点` : "進行中"}`;
   const date = document.createElement("span");
   date.className = "history-card__date";
@@ -71,7 +59,7 @@ function renderSession(session) {
   const stats = document.createElement("div");
   stats.className = "history-card__stats";
   [
-    `場次 ID ${session.session_id}`,
+    `ラウンド ID ${session.session_id}`,
     `正答率 ${session.status === "completed" ? `${session.accuracy}%` : "未確定"}`,
     `正解 ${session.correct_count} / ${session.total_questions}`,
     `累計 ${session.play_count} 回目`,
@@ -105,12 +93,24 @@ function renderSession(session) {
   return card;
 }
 
+function clearHistory() {
+  for (const id of ["records-summary", "level-count-list", "history-count", "history-list"]) {
+    elements[id].replaceChildren();
+  }
+}
+
 async function loadHistory() {
-  elements["records-message"].textContent = "声調とピンインの Mock 記録を読み込んでいます…";
+  if (!toneGameData || !toneLearningService || !pinyinLearningService) {
+    elements["records-message"].textContent = "学習記録のスクリプトを読み込めませんでした。ページを再読み込みしてください。";
+    elements["records-message"].classList.add("is-error");
+    return;
+  }
+  elements["records-message"].textContent = "学習記録を読み込んでいます…";
   elements["records-message"].classList.remove("is-error");
   try {
     const [toneStats, toneSessions, pinyinStats, pinyinSessions] = await Promise.all([
-      getToneLearningStats(), getToneSessionHistory(), getPinyinLearningStats(), getPinyinSessionHistory(),
+      toneLearningService.getLearningStats(), toneLearningService.getSessionHistory(),
+      pinyinLearningService.getLearningStats(), pinyinLearningService.getSessionHistory(),
     ]);
     const sessions = [...toneSessions, ...pinyinSessions].sort(
       (left, right) => right.started_at.localeCompare(left.started_at),
@@ -154,29 +154,13 @@ async function loadHistory() {
     } else {
       elements["history-list"].replaceChildren(...sessions.map(renderSession));
     }
-    elements["records-message"].textContent = "Mock Mode · 声調とピンインの回答をこのブラウザー内に保存しています。";
+    elements["records-message"].textContent = "このブラウザーに保存された声調ゲームとピンインゲームの記録です。";
   } catch (error) {
+    clearHistory();
     elements["records-message"].textContent = `学習記録を読み込めませんでした：${error.message}`;
     elements["records-message"].classList.add("is-error");
   }
 }
 
-function closePrimaryNav() {
-  elements.menuToggle.setAttribute("aria-expanded", "false");
-  elements.menuToggle.setAttribute("aria-label", "メニューを開く");
-  elements.primaryNav.classList.remove("is-open");
-}
-
 elements["refresh-records"].addEventListener("click", loadHistory);
-elements.menuToggle.addEventListener("click", () => {
-  const isOpen = elements.menuToggle.getAttribute("aria-expanded") === "true";
-  elements.menuToggle.setAttribute("aria-expanded", String(!isOpen));
-  elements.menuToggle.setAttribute("aria-label", isOpen ? "メニューを開く" : "メニューを閉じる");
-  elements.primaryNav.classList.toggle("is-open", !isOpen);
-});
-elements.primaryNav.querySelectorAll("a").forEach((item) => item.addEventListener("click", closePrimaryNav));
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closePrimaryNav();
-});
-
 loadHistory();

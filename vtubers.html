@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fff7ef" />
+    <meta name="description" content="台湾華語を教えるVTuber、チャイ語娘（ChaiGo!）の紹介ページ。中国語のあいさつを聞いて、チャイ語娘とおしゃべりしよう。" />
+    <title>チャイ語娘のプロフィール｜ChaiGo!</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700;800;900&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./tonegame_pc.css" />
+    <link rel="stylesheet" href="./navigation.css" />
+    <link rel="stylesheet" href="./line-login.css" />
+    <link rel="stylesheet" href="./vtubers.css" />
+    <script defer src="./navigation.js"></script>
+    <script defer src="./line-login.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar__inner">
+        <a class="brand" href="./index.html" aria-label="チャイ語娘 ChaiGo! ホーム">
+          <img class="brand__logo" src="./logo.png" alt="チャイ語娘 ChaiGo!" />
+        </a>
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="メニューを開く" aria-expanded="false" aria-controls="primaryNav">
+          <span></span><span></span><span></span>
+        </button>
+        <nav class="nav" id="primaryNav" aria-label="メインナビゲーション">
+          <a href="./vtubers.html" aria-current="page">チャイ語娘</a>
+          <a href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">チャット❤</a>
+          <a href="./tonegame_pc.html">声調ゲーム</a>
+          <a href="./pinyingame_pc.html">ピンインゲーム</a>
+          <details class="nav__missions">
+            <summary>ミッション</summary>
+            <div class="nav__mission-links">
+              <a href="./missions.html#checkin">每日チェックイン</a>
+              <a href="./mypage.html#records">学習記録</a>
+              <a href="./missions.html#points">ポイント</a>
+            </div>
+          </details>
+          <a class="nav__booking" href="https://scheduler.zoom.us/22-terf3f/chaigo" target="_blank" rel="noopener noreferrer">レッスン予約</a>
+        </nav>
+        <div class="topbar__account" id="lineAccount" role="group" aria-label="アカウント"></div>
+      </div>
+    </header>
+
+    <main class="vtuber">
+      <div class="container vtuber__inner">
+        <div class="vtuber__heading">
+          <p class="vtuber__tag">台湾華語 VTuber</p>
+          <h1>チャイ語娘</h1>
+          <p class="vtuber__name" lang="en">ChaiGo!</p>
+        </div>
+        <div class="vtuber__portrait">
+          <img src="./popup_full.png" width="1104" height="1364" alt="笑顔で両手のハートを作るチャイ語娘" />
+        </div>
+        <div class="vtuber__intro">
+          <p><span lang="zh-Hant">你好！</span> チャイ語娘です。<br />一緒に台湾華語でおしゃべりしよう。<br />まずはあいさつを聞いて、声に出してみてね！</p>
+          <button class="greeting" id="playGreeting" type="button" aria-label="大家好の発音を聞く">
+            <span class="greeting__play" aria-hidden="true">▶</span>
+            <span>
+              <strong lang="zh-Hant">大家好！</strong> <span lang="zh-Latn">Dàjiā hǎo!</span>
+              <small>みなさん、こんにちは！</small>
+            </span>
+          </button>
+          <audio id="greeting" preload="none" src="./ToneGame/audio/lv3/大家好.m4a"></audio>
+          <p class="greeting-error" role="status" id="greetingError"></p>
+          <div class="vtuber__links">
+            <a class="btn btn--dark" href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">チャット❤ <span aria-hidden="true">↗</span></a>
+            <a class="btn" href="https://lin.ee/6ZJv5Cn" target="_blank" rel="noopener noreferrer">LINEで友だち追加 <span aria-hidden="true">↗</span></a>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer__inner">
+        <a href="./index.html" class="footer-brand"><img src="./logo.png" alt="チャイ語娘 ChaiGo!" /></a>
+        <p>台湾華語を楽しく学ぼう</p>
+      </div>
+    </footer>
+    <script>
+      const greeting = document.getElementById("greeting");
+      const greetingError = document.getElementById("greetingError");
+      document.getElementById("playGreeting").addEventListener("click", async () => {
+        greetingError.textContent = "";
+        greeting.currentTime = 0;
+        try {
+          await greeting.play();
+        } catch {
+          greetingError.textContent = "音声を再生できませんでした。もう一度お試しください。";
+        }
+      });
+    </script>
+  </body>
+</html>

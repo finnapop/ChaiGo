@@ -16,7 +16,9 @@
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700&family=Space+Grotesk:wght@400;600;700&display=swap"
       rel="stylesheet"
     />
+    <link rel="stylesheet" href="./navigation.css" />
     <link rel="stylesheet" href="./line-login.css" />
+    <script defer src="./navigation.js"></script>
     <script defer src="./line-login.js"></script>
 
     <style>
@@ -108,34 +110,6 @@
 
       .brand__name {
         font-size: 18px;
-      }
-
-      .nav {
-        display: none;
-        grid-column: 1 / -1;
-        grid-row: 2;
-        flex-direction: column;
-        align-items: stretch;
-        gap: 4px;
-        font-weight: 600;
-      }
-
-      .nav.is-open { display: flex; }
-
-      .nav a {
-        padding: 10px 12px;
-        border: 2px solid transparent;
-        border-radius: 999px;
-        transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease,
-          transform 150ms ease;
-      }
-
-      .nav a:hover {
-        border-color: var(--ink);
-        background: #fdafed;
-        box-shadow: 2px 2px 0 var(--ink);
-        transform: translate(-1px, -1px);
-        text-decoration: none;
       }
 
       .menu-toggle {
@@ -1158,8 +1132,6 @@
       @media (min-width: 981px) {
         .topbar__inner { display: flex; padding: 14px 0; }
         .brand__logo { height: 46px; }
-        .nav { display: flex; flex-direction: row; align-items: center; gap: 4px; grid-column: auto; grid-row: auto; }
-        .nav a { padding: 8px 10px; white-space: nowrap; }
         .menu-toggle { display: none; }
         .hero { background: linear-gradient(90deg, #ffb3f1 0 55%, #ffd200 55% 100%); }
         .hero__grid {
@@ -1199,12 +1171,19 @@
         </button>
 
         <nav class="nav" id="primaryNav" aria-label="メインナビゲーション">
+          <a href="./vtubers.html">チャイ語娘</a>
+          <a href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">チャット❤</a>
           <a href="./tonegame_pc.html">声調ゲーム</a>
           <a href="./pinyingame_pc.html">ピンインゲーム</a>
-          <a href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">チャイ語娘とチャット</a>
-          <a href="./missions.html">ミッション</a>
-          <a href="./record.html">学習記録</a>
-          <a href="https://scheduler.zoom.us/22-terf3f/chaigo" target="_blank" rel="noopener noreferrer">レッスン予約</a>
+          <details class="nav__missions">
+            <summary>ミッション</summary>
+            <div class="nav__mission-links">
+              <a href="./missions.html#checkin">每日チェックイン</a>
+              <a href="./mypage.html#records">学習記録</a>
+              <a href="./missions.html#points">ポイント</a>
+            </div>
+          </details>
+          <a class="nav__booking" href="https://scheduler.zoom.us/22-terf3f/chaigo" target="_blank" rel="noopener noreferrer">レッスン予約</a>
         </nav>
 
         <div class="topbar__account" id="lineAccount" role="group" aria-label="アカウント"></div>
@@ -1328,30 +1307,6 @@
 
     <script>
       document.getElementById("year").textContent = new Date().getFullYear();
-
-      const menuToggle = document.getElementById("menuToggle");
-      const primaryNav = document.getElementById("primaryNav");
-
-      function closeMenu() {
-        menuToggle.setAttribute("aria-expanded", "false");
-        menuToggle.setAttribute("aria-label", "メニューを開く");
-        primaryNav.classList.remove("is-open");
-      }
-
-      menuToggle.addEventListener("click", () => {
-        const isOpen = menuToggle.getAttribute("aria-expanded") === "true";
-        menuToggle.setAttribute("aria-expanded", String(!isOpen));
-        menuToggle.setAttribute("aria-label", isOpen ? "メニューを開く" : "メニューを閉じる");
-        primaryNav.classList.toggle("is-open", !isOpen);
-      });
-
-      primaryNav.querySelectorAll("a").forEach((link) => {
-        link.addEventListener("click", closeMenu);
-      });
-
-      document.addEventListener("keydown", (event) => {
-        if (event.key === "Escape") closeMenu();
-      });
 
       const heroArt = document.querySelector(".hero-art");
       const heroIslandFrame = document.querySelector(".hero-islands");

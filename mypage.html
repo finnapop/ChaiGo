@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fff7ef" />
+    <title>マイページ・学習記録｜チャイ語娘 ChaiGo!</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700;800&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./tonegame_pc.css" />
+    <link rel="stylesheet" href="./navigation.css" />
+    <link rel="stylesheet" href="./line-login.css" />
+    <link rel="stylesheet" href="./mypage.css" />
+    <script defer src="./tonegame-data.js"></script>
+    <script defer src="./mockLearningService.js"></script>
+    <script defer src="./mockPinyinLearningService.js"></script>
+    <script defer src="./record.js"></script>
+    <script defer src="./navigation.js"></script>
+    <script defer src="./line-login.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar__inner">
+        <a class="brand" href="./index.html" aria-label="チャイ語娘 ChaiGo! ホーム">
+          <img class="brand__logo" src="./logo.png" alt="チャイ語娘 ChaiGo!" />
+        </a>
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="メニューを開く" aria-expanded="false" aria-controls="primaryNav">
+          <span></span><span></span><span></span>
+        </button>
+        <nav class="nav" id="primaryNav" aria-label="メインナビゲーション">
+          <a href="./vtubers.html">チャイ語娘</a>
+          <a href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">チャット❤</a>
+          <a href="./tonegame_pc.html">声調ゲーム</a>
+          <a href="./pinyingame_pc.html">ピンインゲーム</a>
+          <details class="nav__missions">
+            <summary>ミッション</summary>
+            <div class="nav__mission-links">
+              <a href="./missions.html#checkin">每日チェックイン</a>
+              <a href="./mypage.html#records">学習記録</a>
+              <a href="./missions.html#points">ポイント</a>
+            </div>
+          </details>
+          <a class="nav__booking" href="https://scheduler.zoom.us/22-terf3f/chaigo" target="_blank" rel="noopener noreferrer">レッスン予約</a>
+        </nav>
+        <div class="topbar__account" id="lineAccount" role="group" aria-label="アカウント"></div>
+      </div>
+    </header>
+
+    <main>
+      <div class="profile">
+        <div class="container records-container profile__inner">
+          <img id="profile-avatar" class="profile__avatar" src="./avatar.png" referrerpolicy="no-referrer" alt="" />
+          <div class="profile__heading">
+            <h1>マイページ</h1>
+            <p id="profile-name" dir="auto">ChaiGo User</p>
+          </div>
+          <a class="btn" href="./missions.html">今日のミッション <span aria-hidden="true">→</span></a>
+        </div>
+      </div>
+
+      <section class="section section--cream" id="records" aria-labelledby="records-title">
+        <div class="container records-container">
+          <div class="section__head records-heading">
+            <h2 id="records-title">学習記録</h2>
+            <button class="text-button" id="refresh-records" type="button">記録を更新 ↻</button>
+          </div>
+          <p class="records-message" id="records-message" role="status"></p>
+          <div class="records-summary" id="records-summary"></div>
+          <section class="records-levels" aria-labelledby="records-level-heading">
+            <h3 id="records-level-heading">ゲーム別のプレイ回数</h3>
+            <div class="level-count-list" id="level-count-list"></div>
+          </section>
+          <section class="history-section" aria-labelledby="history-heading">
+            <div class="history-heading">
+              <h3 id="history-heading">ゲーム履歴</h3>
+              <span id="history-count"></span>
+            </div>
+            <div class="history-list" id="history-list"></div>
+          </section>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer__inner">
+        <a href="./index.html" class="footer-brand"><img src="./logo.png" alt="チャイ語娘 ChaiGo!" /></a>
+        <p>台湾華語を楽しく学ぼう</p>
+      </div>
+    </footer>
+  </body>
+</html>

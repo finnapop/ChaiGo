@@ -52,7 +52,7 @@ const LEVEL_TITLES = {
 const elements = Object.fromEntries(
   [
     "ready-content", "game-content", "result-content", "record-status", "start-game",
-    "start-game-label", "setup-message", "menuToggle", "primaryNav", "level-list",
+    "start-game-label", "setup-message", "level-list",
     "game-level-label", "question-instruction", "input-help", "session-label", "question-progress",
     "progress-track", "progress-fill", "question-character", "answer-form", "pinyin-input",
     "submit-answer", "play-hint", "hint-status", "audio-error", "answer-feedback", "show-correct-answer",
@@ -576,12 +576,6 @@ function returnToReady() {
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
-function closePrimaryNav() {
-  elements.menuToggle.setAttribute("aria-expanded", "false");
-  elements.menuToggle.setAttribute("aria-label", "メニューを開く");
-  elements.primaryNav.classList.remove("is-open");
-}
-
 elements["start-game"].addEventListener("click", startGame);
 elements["retry-game"].addEventListener("click", startGame);
 elements["result-home"].addEventListener("click", returnToReady);
@@ -596,15 +590,5 @@ elements["retry-answer"].addEventListener("click", persistCurrentAnswer);
 elements["retry-complete"].addEventListener("click", persistCompletion);
 elements["play-hint"].addEventListener("click", playHint);
 elements["next-question"].addEventListener("click", advanceQuestion);
-elements.menuToggle.addEventListener("click", () => {
-  const isOpen = elements.menuToggle.getAttribute("aria-expanded") === "true";
-  elements.menuToggle.setAttribute("aria-expanded", String(!isOpen));
-  elements.menuToggle.setAttribute("aria-label", isOpen ? "メニューを開く" : "メニューを閉じる");
-  elements.primaryNav.classList.toggle("is-open", !isOpen);
-});
-elements.primaryNav.querySelectorAll("a").forEach((item) => item.addEventListener("click", closePrimaryNav));
-document.addEventListener("keydown", (event) => {
-  if (event.key === "Escape") closePrimaryNav();
-});
 
 setPhase("ready");

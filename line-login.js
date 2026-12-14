@@ -14,8 +14,15 @@
       <span class="user-name" id="lineDisplayName" dir="auto">${demoName}</span>
     </button>
     <div class="account-menu" id="lineAccountMenu" hidden>
+      <a class="account-menu__item account-menu__item--mypage" id="lineMyPage" href="./mypage.html">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true">
+          <circle cx="12" cy="7" r="4" />
+          <path d="M4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2Z" />
+        </svg>
+        マイページ
+      </a>
+      <hr class="account-menu__divider" />
       <div id="lineGuest">
-        <p class="account-menu__guest-label">体験アカウント</p>
         <a id="lineLogin" class="line-login" href="${deployedLogin}">
           <span class="line-login__face">
             <span class="line-login__icon" aria-hidden="true">
@@ -25,22 +32,24 @@
           </span>
         </a>
       </div>
-      <button class="account-menu__logout" id="lineLogout" type="button" hidden>ログアウト</button>
+      <button class="account-menu__item" id="lineLogout" type="button" hidden>ログアウト</button>
     </div>`;
 
   const login = document.getElementById("lineLogin");
   const userButton = document.getElementById("lineUser");
-  const avatar = document.getElementById("lineAvatar");
-  const displayName = document.getElementById("lineDisplayName");
+  const avatars = document.querySelectorAll("#lineAvatar, #profile-avatar");
+  const displayNames = document.querySelectorAll("#lineDisplayName, #profile-name");
   const menu = document.getElementById("lineAccountMenu");
   const guest = document.getElementById("lineGuest");
+  const myPage = document.getElementById("lineMyPage");
+  if (location.pathname === myPage.pathname) myPage.setAttribute("aria-current", "page");
   const logout = document.getElementById("lineLogout");
   const status = document.createElement("p");
   status.id = "lineAuthStatus";
   status.className = "container topbar__auth-status";
   status.setAttribute("role", "status");
   account.closest("header").append(status);
-  const defaultAvatar = avatar.getAttribute("src");
+  const defaultAvatar = "./avatar.png";
   const usesLocalAuth = location.protocol !== "file:" && location.hostname !== "finnapop.github.io";
   if (usesLocalAuth) login.setAttribute("href", login.pathname);
 
@@ -67,7 +76,7 @@
     userButton.setAttribute("aria-expanded", String(open));
   }
 
-  function setAvatar(source) {
+  function setAvatar(avatar, source) {
     if (avatar.getAttribute("src") !== source) avatar.src = source;
   }
 
@@ -79,9 +88,11 @@
     const menuHadFocus = menu.contains(document.activeElement);
     guest.hidden = Boolean(user);
     logout.hidden = !user;
-    displayName.textContent = user?.displayName || demoName;
-    displayName.title = displayName.textContent;
-    setAvatar(user?.pictureUrl || defaultAvatar);
+    displayNames.forEach((displayName) => {
+      displayName.textContent = user?.displayName || demoName;
+      displayName.title = displayName.textContent;
+    });
+    avatars.forEach((avatar) => setAvatar(avatar, user?.pictureUrl || defaultAvatar));
 
     if (changedAccount) {
       setMenuOpen(false);
@@ -128,7 +139,7 @@
     }
   }
 
-  avatar.addEventListener("error", () => setAvatar(defaultAvatar));
+  avatars.forEach((avatar) => avatar.addEventListener("error", () => setAvatar(avatar, defaultAvatar)));
   userButton.addEventListener("click", () => setMenuOpen(menu.hidden));
   document.addEventListener("click", (event) => {
     if (!account.contains(event.target)) setMenuOpen(false);

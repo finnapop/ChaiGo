@@ -11,7 +11,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700;800&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./tonegame_pc.css" />
     <link rel="stylesheet" href="./missions.css" />
+    <link rel="stylesheet" href="./navigation.css" />
     <link rel="stylesheet" href="./line-login.css" />
+    <script defer src="./navigation.js"></script>
     <script defer src="./line-login.js"></script>
     <script defer src="./mockLearningService.js"></script>
     <script defer src="./mockPinyinLearningService.js"></script>
@@ -27,12 +29,19 @@
           <span></span><span></span><span></span>
         </button>
         <nav class="nav" id="primaryNav" aria-label="メインナビゲーション">
+          <a href="./vtubers.html">チャイ語娘</a>
+          <a href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">チャット❤</a>
           <a href="./tonegame_pc.html">声調ゲーム</a>
           <a href="./pinyingame_pc.html">ピンインゲーム</a>
-          <a href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">チャイ語娘とチャット</a>
-          <a href="./missions.html" aria-current="page">ミッション</a>
-          <a href="./record.html">学習記録</a>
-          <a href="https://scheduler.zoom.us/22-terf3f/chaigo" target="_blank" rel="noopener noreferrer">レッスン予約</a>
+          <details class="nav__missions">
+            <summary aria-current="page">ミッション</summary>
+            <div class="nav__mission-links">
+              <a href="./missions.html#checkin">每日チェックイン</a>
+              <a href="./mypage.html#records">学習記録</a>
+              <a href="./missions.html#points">ポイント</a>
+            </div>
+          </details>
+          <a class="nav__booking" href="https://scheduler.zoom.us/22-terf3f/chaigo" target="_blank" rel="noopener noreferrer">レッスン予約</a>
         </nav>
 
         <div class="topbar__account" id="lineAccount" role="group" aria-label="アカウント"></div>
@@ -64,7 +73,7 @@
         <noscript><p>学習ミッションを使うには、JavaScript を有効にしてください。</p></noscript>
 
         <div class="mission-grid">
-          <section class="panel mission-panel" aria-labelledby="daily-title">
+          <section class="panel mission-panel" id="checkin" aria-labelledby="daily-title">
             <div class="mission-heading">
               <h2 id="daily-title">今日のミッション</h2>
               <span id="daily-count" class="mission-chip">— / 3 完了</span>
@@ -106,8 +115,11 @@
           </section>
         </div>
 
-        <section class="panel mission-panel" aria-labelledby="rewards-title">
-          <div class="mission-heading"><h2 id="rewards-title">ポイント交換所</h2></div>
+        <section class="panel mission-panel" id="points" aria-labelledby="rewards-title">
+          <div class="mission-heading">
+            <h2 id="rewards-title">ポイント交換所</h2>
+            <span class="mission-chip">使えるポイント <span id="rewards-balance">—</span> pt</span>
+          </div>
           <p class="mission-section-copy">貯めたポイントで、デジタルバッジを集めよう。</p>
           <ul id="mission-rewards" class="mission-rewards"></ul>
         </section>
@@ -115,7 +127,7 @@
         <section class="panel mission-panel" aria-labelledby="history-title">
           <div class="mission-heading mission-heading--history">
             <h2 id="history-title">学習履歴</h2>
-            <a class="mission-text-link" href="./record.html">ゲームの回答と成績を見る <span aria-hidden="true">→</span></a>
+            <a class="mission-text-link" href="./mypage.html#records">ゲームの回答と成績を見る <span aria-hidden="true">→</span></a>
           </div>
           <p id="history-empty" class="mission-section-copy" hidden>まだ履歴がありません。チェックインやゲームから始めましょう。</p>
           <ul id="mission-history" class="mission-history"></ul>

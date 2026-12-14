@@ -15,7 +15,9 @@
     />
     <link rel="stylesheet" href="./tonegame_pc.css" />
     <link rel="stylesheet" href="./floating-vtuber.css" />
+    <link rel="stylesheet" href="./navigation.css" />
     <link rel="stylesheet" href="./line-login.css" />
+    <script defer src="./navigation.js"></script>
     <script defer src="./line-login.js"></script>
     <script defer src="./tonegame-data.js"></script>
     <script defer src="./mockLearningService.js"></script>
@@ -42,12 +44,19 @@
         </button>
 
         <nav class="nav" id="primaryNav" aria-label="メインナビゲーション">
+          <a href="./vtubers.html">チャイ語娘</a>
+          <a href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">チャット❤</a>
           <a href="./tonegame_pc.html">声調ゲーム</a>
           <a href="./pinyingame_pc.html">ピンインゲーム</a>
-          <a href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">チャイ語娘とチャット</a>
-          <a href="./missions.html">ミッション</a>
-          <a href="./record.html" aria-current="page">学習記録</a>
-          <a href="https://scheduler.zoom.us/22-terf3f/chaigo" target="_blank" rel="noopener noreferrer">レッスン予約</a>
+          <details class="nav__missions">
+            <summary>ミッション</summary>
+            <div class="nav__mission-links">
+              <a href="./missions.html#checkin">每日チェックイン</a>
+              <a href="./mypage.html#records" aria-current="page">学習記録</a>
+              <a href="./missions.html#points">ポイント</a>
+            </div>
+          </details>
+          <a class="nav__booking" href="https://scheduler.zoom.us/22-terf3f/chaigo" target="_blank" rel="noopener noreferrer">レッスン予約</a>
         </nav>
 
         <div class="topbar__account" id="lineAccount" role="group" aria-label="アカウント"></div>
@@ -61,7 +70,7 @@
             <div><p class="section__eyebrow">YOUR PRACTICE</p><h1 id="records-title">学習記録</h1></div>
             <p>声調ゲームとピンインゲームの成績・回答をまとめて確認できます。</p>
           </div>
-          <p class="records-message" id="records-message" role="status" aria-live="polite">Mock 記録を読み込んでいます…</p>
+          <p class="records-message" id="records-message" role="status" aria-live="polite">学習記録を読み込んでいます…</p>
           <div class="records-summary" id="records-summary"></div>
           <section class="records-levels" aria-labelledby="records-level-heading">
             <h3 id="records-level-heading">ゲーム別のプレイ回数</h3>

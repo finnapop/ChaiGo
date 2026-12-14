@@ -41,10 +41,6 @@ img { display: block; max-width: 100%; }
 .topbar__inner { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 10px 0; }
 .brand { display: flex; grid-column: 1; grid-row: 1; align-items: center; width: fit-content; min-width: 0; }
 .brand__logo { display: block; width: auto; max-width: 200px; height: 46px; object-fit: contain; object-position: left center; }
-.nav { display: none; grid-column: 1 / -1; grid-row: 2; flex-direction: column; align-items: stretch; gap: 4px; font-weight: 600; }
-.nav.is-open { display: flex; }
-.nav a, .nav button { padding: 10px 12px; border: 2px solid transparent; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease; }
-.nav a:hover, .nav button:hover { border-color: var(--ink); background: #fdafed; box-shadow: 2px 2px 0 var(--ink); transform: translate(-1px, -1px); text-decoration: none; }
 .menu-toggle { display: grid; grid-column: 3; grid-row: 1; place-content: center; gap: 5px; width: 48px; height: 48px; border: var(--border); border-radius: 14px; background: var(--yellow); box-shadow: 4px 4px 0 var(--ink); cursor: pointer; }
 .menu-toggle span { display: block; width: 22px; height: 2px; background: var(--ink); }
 .pill, .btn {
@@ -283,8 +279,6 @@ img { display: block; max-width: 100%; }
 @media (min-width: 981px) {
   .topbar__inner { display: flex; justify-content: space-between; gap: 8px; padding: 14px 0; }
   .brand__logo { height: 46px; }
-  .nav { display: flex; grid-column: auto; grid-row: auto; flex-direction: row; align-items: center; gap: 4px; }
-  .nav a, .nav button { padding: 8px 10px; white-space: nowrap; }
   .menu-toggle { display: none; }
 }
 
