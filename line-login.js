@@ -1,20 +1,49 @@
 (() => {
   "use strict";
 
-  const login = document.getElementById("lineLogin");
-
-  // Static copies send visitors to the deployed sign-in and callback host.
-  if (location.protocol === "file:" || location.hostname === "finnapop.github.io") return;
-  login.setAttribute("href", login.pathname);
-
   const account = document.getElementById("lineAccount");
+  if (!account || document.documentElement.dataset.embed === "hero") return;
+
+  const demoName = "ChaiGo User";
+  const deployedLogin = "https://chai-go.vercel.app/api/auth/line/login";
+  account.innerHTML = `
+    <button id="lineUser" class="topbar__user" type="button" aria-controls="lineAccountMenu" aria-expanded="false">
+      <span class="avatar-mark" aria-hidden="true">
+        <img id="lineAvatar" src="./avatar.png" referrerpolicy="no-referrer" alt="" />
+      </span>
+      <span class="user-name" id="lineDisplayName" dir="auto">${demoName}</span>
+    </button>
+    <div class="account-menu" id="lineAccountMenu" hidden>
+      <div id="lineGuest">
+        <p class="account-menu__guest-label">体験アカウント</p>
+        <a id="lineLogin" class="line-login" href="${deployedLogin}">
+          <span class="line-login__face">
+            <span class="line-login__icon" aria-hidden="true">
+              <img src="./img/line-login-icon.png" width="24" height="24" alt="" />
+            </span>
+            <span class="line-login__label">LINEでログイン</span>
+          </span>
+        </a>
+      </div>
+      <button class="account-menu__logout" id="lineLogout" type="button" hidden>ログアウト</button>
+    </div>`;
+
+  const login = document.getElementById("lineLogin");
   const userButton = document.getElementById("lineUser");
   const avatar = document.getElementById("lineAvatar");
   const displayName = document.getElementById("lineDisplayName");
   const menu = document.getElementById("lineAccountMenu");
+  const guest = document.getElementById("lineGuest");
   const logout = document.getElementById("lineLogout");
-  const status = document.getElementById("lineAuthStatus");
+  const status = document.createElement("p");
+  status.id = "lineAuthStatus";
+  status.className = "container topbar__auth-status";
+  status.setAttribute("role", "status");
+  account.closest("header").append(status);
   const defaultAvatar = avatar.getAttribute("src");
+  const usesLocalAuth = location.protocol !== "file:" && location.hostname !== "finnapop.github.io";
+  if (usesLocalAuth) login.setAttribute("href", login.pathname);
+
   const messages = {
     cancelled: "LINEログインをキャンセルしました。",
     failed: "LINEログインに失敗しました。もう一度お試しください。",
@@ -28,7 +57,7 @@
   let sessionRequest;
 
   const loginResult = new URLSearchParams(location.hash.slice(1)).get("line-login");
-  if (Object.hasOwn(messages, loginResult)) {
+  if (usesLocalAuth && Object.hasOwn(messages, loginResult)) {
     status.textContent = messages[loginResult];
     history.replaceState(history.state, "", location.pathname + location.search);
   }
@@ -46,21 +75,20 @@
     clearTimeout(expiryTimer);
     expiresAt = session?.expiresAt;
     const user = session?.user;
-    const focusWasInAccount = userButton === document.activeElement || menu.contains(document.activeElement);
-    const loginHadFocus = login === document.activeElement;
-    login.hidden = Boolean(user);
-    userButton.hidden = !user;
-    displayName.textContent = user?.displayName || "";
+    const changedAccount = guest.hidden !== Boolean(user);
+    const menuHadFocus = menu.contains(document.activeElement);
+    guest.hidden = Boolean(user);
+    logout.hidden = !user;
+    displayName.textContent = user?.displayName || demoName;
     displayName.title = displayName.textContent;
     setAvatar(user?.pictureUrl || defaultAvatar);
 
-    if (!user) {
+    if (changedAccount) {
       setMenuOpen(false);
-      if (focusWasInAccount) login.focus();
-      return;
+      if (menuHadFocus) userButton.focus();
     }
 
-    if (loginHadFocus) userButton.focus();
+    if (!user) return;
     expiryTimer = setTimeout(() => {
       renderSession(null);
       status.textContent = sessionExpired;
@@ -68,13 +96,18 @@
   }
 
   async function refreshSession() {
-    if (logout.disabled) return;
-    sessionRequest?.abort();
+    if (logout.disabled || sessionRequest) return;
     const request = new AbortController();
     sessionRequest = request;
 
     try {
       const response = await fetch("/api/auth/me", { cache: "no-store", signal: request.signal });
+      if (request.signal.aborted) return;
+      if (response.status === 404) {
+        login.href = deployedLogin;
+        renderSession(null);
+        return;
+      }
       if (response.status !== 401 && !response.ok) throw new Error("Session check failed");
       const data = await response.json();
       if (request.signal.aborted) return;
@@ -85,6 +118,7 @@
         if (expired) status.textContent = sessionExpired;
       } else {
         renderSession(data);
+        if (status.textContent === sessionExpired) status.textContent = "";
       }
       if (status.textContent === sessionUnavailable) status.textContent = "";
     } catch {
@@ -106,6 +140,8 @@
     }
   });
 
+  if (!usesLocalAuth) return;
+
   logout.addEventListener("click", async () => {
     sessionRequest?.abort();
     logout.disabled = true;
@@ -115,7 +151,7 @@
       if (response.status !== 204) throw new Error("Logout failed");
       renderSession(null);
       status.textContent = "";
-      login.focus();
+      userButton.focus();
     } catch {
       status.textContent = "ログアウトできませんでした。もう一度お試しください。";
     } finally {
@@ -129,5 +165,6 @@
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") refreshSession();
   });
+  window.addEventListener("focus", refreshSession);
   refreshSession();
 })();

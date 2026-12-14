@@ -637,6 +637,8 @@
         html[data-embed="hero"] .island-hotspot[data-island="pinyin"] { translate: 0 -34px; }
       }
     </style>
+    <link rel="stylesheet" href="./line-login.css" />
+    <script defer src="./line-login.js"></script>
     <script type="importmap">
       {
         "imports": {
@@ -647,11 +649,12 @@
   </head>
   <body>
     <header class="topbar">
-      <div class="container topbar__inner">
+      <div class="container topbar__inner topbar__inner--map">
         <a class="brand" href="./index.html" aria-label="ChaiGo! ホームへ戻る">
           <img src="./logo.png" alt="チャイ語娘 ChaiGo!" />
         </a>
-        <a class="back-link" href="./index.html"><span aria-hidden="true">←</span> ホームへ戻る</a>
+        <a class="back-link" href="./index.html" aria-label="ホームへ戻る"><span class="back-link__icon" aria-hidden="true">←</span> <span class="back-link__label">ホームへ戻る</span></a>
+        <div class="topbar__account" id="lineAccount" role="group" aria-label="アカウント"></div>
       </div>
     </header>
 

@@ -17,6 +17,8 @@
       rel="stylesheet"
     />
 
+    <link rel="stylesheet" href="./line-login.css" />
+    <script defer src="./line-login.js"></script>
     <style>
       :root {
         --ink: #111;
@@ -103,56 +105,6 @@
         object-fit: contain;
         object-position: left center;
       }
-
-      .avatar-mark {
-        display: block;
-        flex: 0 0 40px;
-        width: 40px;
-        height: 40px;
-        border: var(--border);
-        border-radius: 50%;
-        background: var(--yellow);
-        box-shadow: var(--shadow);
-        overflow: hidden;
-      }
-
-      .avatar-mark img {
-        display: block;
-        width: 100%;
-        height: 100%;
-        object-fit: cover;
-      }
-
-      .topbar__account {
-        display: flex;
-        grid-column: 2;
-        grid-row: 1;
-        align-items: center;
-        gap: 10px;
-        flex: 0 0 auto;
-      }
-
-      .topbar__user {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        padding: 0;
-        border: 0;
-        border-radius: 999px;
-        background: transparent;
-        color: var(--ink);
-        font: inherit;
-        font-weight: 700;
-        cursor: pointer;
-      }
-
-      .topbar__user:focus-visible {
-        outline: 3px solid var(--blue);
-        outline-offset: 4px;
-      }
-
-      .user-name { white-space: nowrap; }
-      #joinButton[hidden], .topbar__user[hidden] { display: none; }
 
       .brand__name {
         font-size: 18px;
@@ -1089,10 +1041,6 @@
         .container { width: min(100% - 28px, 1120px); }
         .topbar__inner { gap: 7px; padding: 8px 0; }
         .brand__logo { height: 34px; max-width: 100%; }
-        .avatar-mark { flex-basis: 32px; width: 32px; height: 32px; }
-        .topbar__account { gap: 7px; }
-        .topbar__account .pill { padding: 7px 8px; font-size: 12px; }
-        .topbar__user { gap: 7px; font-size: 12px; }
         .menu-toggle { width: 42px; height: 42px; }
         .learning-grid { grid-template-columns: 1fr; }
         .tag { padding: 7px 10px; font-size: 13px; }
@@ -1111,7 +1059,6 @@
         .brand__logo { height: 46px; }
         .nav { display: flex; flex-direction: row; align-items: center; gap: 4px; grid-column: auto; grid-row: auto; }
         .nav a { padding: 8px 10px; white-space: nowrap; }
-        .topbar__account { grid-column: auto; grid-row: auto; }
         .menu-toggle { display: none; }
         .hero { background: linear-gradient(90deg, #ffb3f1 0 55%, #ffd200 55% 100%); }
         .hero__grid { grid-template-columns: 1.15fr 0.85fr; padding: 56px 0; }
@@ -1151,28 +1098,7 @@
           <a href="https://scheduler.zoom.us/22-terf3f/chaigo" target="_blank" rel="noopener noreferrer">レッスン予約</a>
         </nav>
 
-        <div class="topbar__account" role="group" aria-label="アカウント">
-          <button
-            id="joinButton"
-            class="pill"
-            type="button"
-            aria-label="JOIN、Mock Login"
-          >
-            JOIN
-          </button>
-          <button
-            id="mockUserButton"
-            class="topbar__user"
-            type="button"
-            aria-label="ChaiGo User。クリックして未ログイン状態に戻る"
-            hidden
-          >
-            <span class="avatar-mark" aria-hidden="true">
-              <img src="./avatar.png" alt="" />
-            </span>
-            <span class="user-name">ChaiGo User</span>
-          </button>
-        </div>
+        <div class="topbar__account" id="lineAccount" role="group" aria-label="アカウント"></div>
       </div>
     </header>
 
@@ -1301,30 +1227,6 @@
 
     <script>
       document.getElementById("year").textContent = new Date().getFullYear();
-
-      // Front-end only mock state. It always starts logged out on page load.
-      let isMockLoggedIn = false;
-      const joinButton = document.getElementById("joinButton");
-      const mockUserButton = document.getElementById("mockUserButton");
-
-      function renderMockLogin() {
-        joinButton.hidden = isMockLoggedIn;
-        mockUserButton.hidden = !isMockLoggedIn;
-      }
-
-      joinButton.addEventListener("click", () => {
-        isMockLoggedIn = true;
-        renderMockLogin();
-        mockUserButton.focus();
-      });
-
-      mockUserButton.addEventListener("click", () => {
-        isMockLoggedIn = false;
-        renderMockLogin();
-        joinButton.focus();
-      });
-
-      renderMockLogin();
 
       const menuToggle = document.getElementById("menuToggle");
       const primaryNav = document.getElementById("primaryNav");

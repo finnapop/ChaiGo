@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#fff0f7" />
     <title>旗袍女孩 3D 預覽｜ChaiGo!</title>
+    <link rel="stylesheet" href="./line-login.css" />
+    <script defer src="./line-login.js"></script>
     <script type="importmap">
       {
         "imports": {
@@ -13,14 +15,37 @@
       }
     </script>
     <style>
+      :root {
+        --ink: #111;
+        --cream: #fff1d6;
+        --pink: #ff8fe9;
+        --yellow: #ffd200;
+        --blue: #77a8ff;
+        --border: 3px solid var(--ink);
+      }
       * { box-sizing: border-box; }
       html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; }
       body { background: radial-gradient(ellipse at 50% 38%, #fff 0%, #fff5fa 42%, #f8dce9 100%); }
+      .preview-topbar {
+        position: fixed;
+        inset: 12px 14px auto auto;
+        z-index: 1;
+        display: flex;
+        max-width: calc(100% - 28px);
+        flex-direction: column;
+        align-items: flex-end;
+        color: var(--ink);
+        font-family: system-ui, sans-serif;
+      }
+      .preview-topbar .topbar__auth-status:not(:empty) { margin-block-start: 8px; }
       main, canvas { display: block; width: 100%; height: 100%; }
       canvas { touch-action: none; }
     </style>
   </head>
   <body>
+    <header class="preview-topbar" lang="ja">
+      <div class="topbar__account" id="lineAccount" role="group" aria-label="アカウント"></div>
+    </header>
     <main aria-label="旗袍女孩 3D 角色預覽">
       <canvas id="character" aria-label="穿粉色旗袍、戴圓框眼鏡的 3D 女孩。拖曳旋轉，滾輪縮放。"></canvas>
     </main>

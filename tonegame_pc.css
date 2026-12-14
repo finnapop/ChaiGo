@@ -41,11 +41,6 @@ img { display: block; max-width: 100%; }
 .topbar__inner { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 10px 0; }
 .brand { display: flex; grid-column: 1; grid-row: 1; align-items: center; width: fit-content; min-width: 0; }
 .brand__logo { display: block; width: auto; max-width: 200px; height: 46px; object-fit: contain; object-position: left center; }
-.avatar-mark { display: block; width: 40px; height: 40px; flex: 0 0 40px; overflow: hidden; border: var(--border); border-radius: 50%; background: var(--yellow); box-shadow: var(--shadow); }
-.avatar-mark img { width: 100%; height: 100%; object-fit: cover; }
-.topbar__account { display: flex; grid-column: 2; grid-row: 1; align-items: center; gap: 10px; }
-.topbar__user { display: flex; align-items: center; gap: 8px; padding: 0; border: 0; border-radius: 999px; background: transparent; color: var(--ink); font: inherit; font-weight: 700; cursor: default; }
-.user-name { white-space: nowrap; }
 .nav { display: none; grid-column: 1 / -1; grid-row: 2; flex-direction: column; align-items: stretch; gap: 4px; font-weight: 600; }
 .nav.is-open { display: flex; }
 .nav a, .nav button { padding: 10px 12px; border: 2px solid transparent; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease; }
@@ -290,7 +285,6 @@ img { display: block; max-width: 100%; }
   .brand__logo { height: 46px; }
   .nav { display: flex; grid-column: auto; grid-row: auto; flex-direction: row; align-items: center; gap: 4px; }
   .nav a, .nav button { padding: 8px 10px; white-space: nowrap; }
-  .topbar__account { grid-column: auto; grid-row: auto; flex: 0 0 auto; }
   .menu-toggle { display: none; }
 }
 
@@ -298,8 +292,6 @@ img { display: block; max-width: 100%; }
   .container { width: min(100% - 28px, 1120px); }
   .topbar__inner { min-height: 62px; gap: 8px; }
   .brand__logo { max-width: 138px; height: 36px; }
-  .avatar-mark { width: 34px; height: 34px; flex-basis: 34px; }
-  .topbar__user { gap: 7px; font-size: 12px; }
   .menu-toggle { width: 42px; height: 42px; }
   .section { padding-block: 43px 52px; }
   .section__head { display: block; }
@@ -341,8 +333,6 @@ img { display: block; max-width: 100%; }
 @media (max-width: 390px) {
   .container { width: min(100% - 24px, 1120px); }
   .brand__logo { max-width: 112px; height: 34px; }
-  .avatar-mark { width: 32px; height: 32px; flex-basis: 32px; }
-  .topbar__user { gap: 5px; font-size: 11px; }
   .level-card { grid-template-columns: 46px minmax(0, 1fr); }
   .level-card__badge { grid-column: 2; justify-self: start; }
   .question-panel { padding: 16px 13px; }
