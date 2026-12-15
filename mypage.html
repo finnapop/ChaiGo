@@ -12,12 +12,15 @@
     <link rel="stylesheet" href="./navigation.css" />
     <link rel="stylesheet" href="./line-login.css" />
     <link rel="stylesheet" href="./mypage.css" />
+    <link rel="stylesheet" href="./badges.css" />
     <script defer src="./tonegame-data.js"></script>
     <script defer src="./mockLearningService.js"></script>
     <script defer src="./mockPinyinLearningService.js"></script>
     <script defer src="./record.js"></script>
     <script defer src="./navigation.js"></script>
+    <script defer src="./mission-progress.js"></script>
     <script defer src="./line-login.js"></script>
+    <script defer src="./badges.js"></script>
   </head>
   <body>
     <header class="topbar">
@@ -39,6 +42,7 @@
               <a href="./missions.html#checkin">每日チェックイン</a>
               <a href="./mypage.html#records">学習記録</a>
               <a href="./missions.html#points">ポイント</a>
+              <a href="./missions.html#badge-shop">バッジショップ</a>
             </div>
           </details>
           <a class="nav__booking" href="https://scheduler.zoom.us/22-terf3f/chaigo" target="_blank" rel="noopener noreferrer">レッスン予約</a>
@@ -53,11 +57,28 @@
           <img id="profile-avatar" class="profile__avatar" src="./avatar.png" referrerpolicy="no-referrer" alt="" />
           <div class="profile__heading">
             <h1>マイページ</h1>
-            <p id="profile-name" dir="auto">ChaiGo User</p>
+            <p class="profile__name"><span id="profile-name" dir="auto">ChaiGo User</span><span class="player-badge" hidden></span></p>
+            <p class="profile__stats" id="profile-stats" hidden>
+              <span>⭐ <strong id="profile-balance"></strong> pt</span>
+              <span>🔥 <strong id="profile-streak"></strong> 日連続</span>
+            </p>
           </div>
           <a class="btn" href="./missions.html">今日のミッション <span aria-hidden="true">→</span></a>
         </div>
       </div>
+
+      <section id="badges" aria-labelledby="badges-title">
+        <div class="container records-container">
+          <div class="badge-heading">
+            <h2 id="badges-title">マイバッジ <span id="badge-count"></span></h2>
+            <a class="badge-link" href="./missions.html#badge-shop">バッジショップへ →</a>
+          </div>
+          <p class="badge-caption">好きなバッジを1つ装備すると、名前の横やゲームの結果に表示されます。</p>
+          <ul class="badge-grid" id="badge-list"></ul>
+          <p class="badge-status" id="badge-status" role="status"></p>
+          <p class="badge-footnote">バッジとポイントはこのブラウザーに保存されます。</p>
+        </div>
+      </section>
 
       <section class="section section--cream" id="records" aria-labelledby="records-title">
         <div class="container records-container">

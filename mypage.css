@@ -24,6 +24,10 @@
 .profile__heading { min-width: 0; flex: 1; overflow-wrap: anywhere; }
 .profile h1 { margin: 0; font-size: clamp(32px, 5vw, 56px); line-height: 1.1; }
 .profile p { margin: 5px 0 0; font-weight: 700; }
+.profile__name, .profile__stats { display: flex; gap: 8px; align-items: center; }
+.profile__name .player-badge { font-size: 22px; }
+.profile__stats { flex-wrap: wrap; font-size: 13px; }
+.profile__stats span { border: 2px solid var(--ink); background: #fff; border-radius: 99px; padding: 2px 9px; }
 .profile .btn { background: var(--yellow); }
 
 #records { padding-block: 32px 54px; scroll-margin-top: 100px; }

@@ -3,10 +3,10 @@
 (() => {
 
 const TONE_OPTIONS = [
-  { value: 1, label: "第一聲", contour: "平聲" },
-  { value: 2, label: "第二聲", contour: "上揚" },
-  { value: 3, label: "第三聲", contour: "先降後升" },
-  { value: 4, label: "第四聲", contour: "下降" },
+  { value: 1, label: "第一聲", contour: "平聲", arrow: "→", hint: "平らに伸ばす" },
+  { value: 2, label: "第二聲", contour: "上揚", arrow: "↗", hint: "上がる声" },
+  { value: 3, label: "第三聲", contour: "先降後升", arrow: "↘↗", hint: "下がって上がる" },
+  { value: 4, label: "第四聲", contour: "下降", arrow: "↘", hint: "下がる声" },
 ];
 
 const LV2_ANSWER_OPTIONS = [

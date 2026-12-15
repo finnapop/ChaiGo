@@ -293,16 +293,14 @@ function showQuestion() {
       ? "各文字の声調順を選んでください "
       : "声調を選んでください ";
   const answerOptions = ANSWER_OPTIONS_BY_LEVEL[game.level] || TONE_OPTIONS;
-  const arrows = ["→", "↗", "↘↗", "↘"];
-  const toneHints = ["平らに伸ばす", "上がる声", "下がって上がる", "下がる声"];
   elements["answer-grid"].querySelectorAll("button[data-answer]").forEach((button) => {
     const option = answerOptions.find((entry) => entry.value === Number(button.dataset.answer));
     if (!option) return;
     button.querySelector("strong").textContent = game.level === 1
-      ? `${option.label} ${arrows[option.value - 1]}`
+      ? `${option.label} ${option.arrow}`
       : option.label;
     button.querySelector("small").textContent = game.level === 1
-      ? toneHints[option.value - 1]
+      ? option.hint
       : option.contour;
   });
   elements["answer-feedback"].hidden = true;
@@ -493,7 +491,8 @@ async function persistCompletion() {
     elements["result-home"].disabled = false;
     elements["retry-complete"].hidden = true;
     // Results use the browser-only Mock Mode adapter and are stored in localStorage, not on the server.
-    elements["complete-status"].textContent = "✓ 結果已儲存";
+    const points = window.ChaiGoMissionProgress.stagePoints(summary.score, summary.total_questions);
+    elements["complete-status"].textContent = `✓ 結果を保存しました${points ? ` · +${points} pt` : ""}`;
   } catch (error) {
     elements["complete-status"].textContent = `結果を保存できませんでした：${error.message}`;
     elements["retry-complete"].hidden = false;

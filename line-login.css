@@ -63,6 +63,32 @@
   white-space: nowrap;
 }
 
+.player-badge {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 1.55em;
+  height: 1.55em;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  background: center / 118% no-repeat;
+  font-size: 16px;
+  line-height: 1;
+}
+.player-badge[hidden] { display: none; }
+#profile-name, #result-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.topbar__user:has(.player-badge:not([hidden])) .user-name { max-width: clamp(76px, 14vw - 33px, 111px); }
+
+@media (max-width: 420px) {
+  .topbar__user { position: relative; }
+  .topbar__user .player-badge { position: absolute; left: 18px; bottom: -4px; font-size: 13px; }
+}
+
 .account-menu {
   position: absolute;
   inset-block-start: calc(100% + 10px);

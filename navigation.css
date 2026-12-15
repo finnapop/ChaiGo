@@ -66,14 +66,7 @@
   font-size: 15px;
   white-space: nowrap;
 }
-.nav__mission-links a {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 8px;
-  border-radius: 8px;
-}
-.nav__mission-links a[aria-current]::after { content: "✓"; font-weight: 800; }
+.nav__mission-links a { border-radius: 8px; }
 
 .nav a::before, .nav summary::before {
   position: absolute;

@@ -3,6 +3,7 @@
   --paper: #fff7ef;
   --cream: #fff1d6;
   --pink: #ff8fe9;
+  --soft-pink: #fff0fb;
   --yellow: #ffd200;
   --mint: #49f2c2;
   --blue: #77a8ff;
@@ -107,7 +108,7 @@ img { display: block; max-width: 100%; }
 .level-heading { margin: 0 0 11px; font-size: 16px; }
 .level-list { display: grid; gap: 9px; }
 .level-card { display: grid; grid-template-columns: 55px minmax(0, 1fr) auto; align-items: center; gap: 11px; width: 100%; min-height: 70px; padding: 10px 12px; border: 2px solid var(--ink); border-radius: 15px; background: #fff; text-align: left; cursor: pointer; }
-.level-card.is-selected { background: #fff0fb; box-shadow: 3px 3px 0 var(--ink); }
+.level-card.is-selected { background: var(--soft-pink); box-shadow: 3px 3px 0 var(--ink); }
 .level-card.is-unavailable { background: #f3f1ef; color: #69645f; cursor: not-allowed; }
 .level-card:disabled { cursor: not-allowed; }
 .level-card__number { font-size: 17px; font-weight: 900; }
@@ -141,6 +142,7 @@ img { display: block; max-width: 100%; }
 .inline-score-rail .score-card > strong { font-size: 22px; }
 .inline-score-rail .score-card > span { font-size: 10px; }
 .inline-result { position: relative; overflow: hidden; text-align: center; }
+.result-player { display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; font-weight: 800; overflow-wrap: anywhere; }
 .inline-result .result-confetti { top: -7px; right: 2px; font-size: 64px; }
 .inline-result .result-greeting { margin: 8px 0 18px; }
 .inline-result .result-stats { gap: 9px; }

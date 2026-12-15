@@ -12,6 +12,7 @@
         <img id="lineAvatar" src="./avatar.png" referrerpolicy="no-referrer" alt="" />
       </span>
       <span class="user-name" id="lineDisplayName" dir="auto">${demoName}</span>
+      <span class="player-badge" hidden></span>
     </button>
     <div class="account-menu" id="lineAccountMenu" hidden>
       <a class="account-menu__item account-menu__item--mypage" id="lineMyPage" href="./mypage.html">
@@ -38,7 +39,7 @@
   const login = document.getElementById("lineLogin");
   const userButton = document.getElementById("lineUser");
   const avatars = document.querySelectorAll("#lineAvatar, #profile-avatar");
-  const displayNames = document.querySelectorAll("#lineDisplayName, #profile-name");
+  const displayNames = document.querySelectorAll("#lineDisplayName, #profile-name, #result-name");
   const menu = document.getElementById("lineAccountMenu");
   const guest = document.getElementById("lineGuest");
   const myPage = document.getElementById("lineMyPage");
@@ -52,6 +53,37 @@
   const defaultAvatar = "./avatar.png";
   const usesLocalAuth = location.protocol !== "file:" && location.hostname !== "finnapop.github.io";
   if (usesLocalAuth) login.setAttribute("href", login.pathname);
+
+  const badgeSlots = document.querySelectorAll(".player-badge");
+  const resultPlayer = document.getElementById("result-player");
+  async function refreshBadge() {
+    const badge = await window.ChaiGoMissionProgress.readEquippedBadge().catch(() => null);
+    for (const slot of badgeSlots) {
+      slot.hidden = !badge;
+      slot.textContent = badge?.icon ?? "";
+      slot.style.backgroundColor = badge?.color ?? "";
+      slot.style.backgroundImage = badge?.image ? `url("${badge.image}")` : "";
+      if (!badge) {
+        slot.removeAttribute("title");
+        slot.removeAttribute("aria-label");
+        continue;
+      }
+      slot.title = badge.title;
+      slot.setAttribute("role", "img");
+      slot.setAttribute("aria-label", badge.title);
+    }
+    if (resultPlayer) resultPlayer.hidden = !badge;
+  }
+
+  if (window.ChaiGoMissionProgress) {
+    refreshBadge();
+    window.ChaiGoMissionProgress.progressChannel?.addEventListener("message", (event) => {
+      if (event.data === "equipped") refreshBadge();
+    });
+    window.addEventListener("chaigo:badge-change", refreshBadge);
+    window.addEventListener("pageshow", (event) => { if (event.persisted) refreshBadge(); });
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshBadge(); });
+  }
 
   const messages = {
     cancelled: "LINEログインをキャンセルしました。",

@@ -22,7 +22,9 @@
     <link rel="stylesheet" href="./navigation.css" />
     <link rel="stylesheet" href="./line-login.css" />
     <script defer src="./navigation.js"></script>
+    <script defer src="./mission-progress.js"></script>
     <script defer src="./line-login.js"></script>
+    <script defer src="./pinyingame-data.js"></script>
     <script defer src="./mockPinyinLearningService.js"></script>
     <script defer src="./pinyingame_pc.js"></script>
     <script defer src="./floating-vtuber.js"></script>
@@ -56,6 +58,7 @@
               <a href="./missions.html#checkin">每日チェックイン</a>
               <a href="./mypage.html#records">学習記録</a>
               <a href="./missions.html#points">ポイント</a>
+              <a href="./missions.html#badge-shop">バッジショップ</a>
             </div>
           </details>
           <a class="nav__booking" href="https://scheduler.zoom.us/22-terf3f/chaigo" target="_blank" rel="noopener noreferrer">レッスン予約</a>
@@ -206,6 +209,7 @@
                   <div class="result-confetti" aria-hidden="true">✦</div>
                   <p class="panel__eyebrow">ROUND COMPLETE</p>
                   <h2>チャレンジ結果</h2>
+                  <div class="result-player" id="result-player" hidden><span class="player-badge" hidden></span><span id="result-name" dir="auto">ChaiGo User</span></div>
                   <p class="result-greeting" id="result-greeting">おつかれさま！</p>
                   <div class="result-stats">
                     <div class="result-stat result-stat--pink"><span>得点</span><strong id="result-score">0 <small>/ 3</small></strong></div>
