@@ -34,12 +34,18 @@
         </button>
         <nav class="nav" id="primaryNav" aria-label="メインナビゲーション">
           <a href="./vtubers.html">チャイ語娘</a>
-          <a href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">チャット❤</a>
-          <a href="./tonegame_pc.html">声調ゲーム</a>
-          <a href="./pinyingame_pc.html">ピンインゲーム</a>
+          <a href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">娘チャット</a>
+          <details class="nav__games">
+            <summary>学習ゲーム</summary>
+            <div class="nav__links">
+              <a href="./tonegame_pc.html">声調ゲーム</a>
+              <a href="./pinyingame_pc.html">ピンインゲーム</a>
+            </div>
+          </details>
+          <a href="./race.html">娘レース</a>
           <details class="nav__missions">
             <summary>ミッション</summary>
-            <div class="nav__mission-links">
+            <div class="nav__links">
               <a href="./missions.html#checkin">每日チェックイン</a>
               <a href="./mypage.html#records">学習記録</a>
               <a href="./missions.html#points">ポイント</a>
@@ -74,11 +80,8 @@
             <h2 id="badges-title">マイバッジ <span id="badge-count"></span></h2>
             <a class="badge-link" href="./missions.html#badge-shop">バッジショップへ →</a>
           </div>
-          <p class="badge-caption">推しのバッジをひとつ選ぶと、名前の横やゲームの結果に表示されます。</p>
-          <h3 class="badge-group-title" id="partner-badges-title">チャイ語娘バッジ <span id="partner-badge-count"></span></h3>
-          <ul class="badge-grid partner-badges" id="partner-badge-list" aria-labelledby="partner-badges-title"></ul>
-          <h3 class="badge-group-title" id="other-badges-title">その他のバッジ</h3>
-          <ul class="badge-grid" id="badge-list" aria-labelledby="other-badges-title"></ul>
+          <p class="badge-caption">好きなバッジを1つ装備すると、名前の横やゲームの結果に表示されます。</p>
+          <ul class="badge-grid" id="badge-list"></ul>
           <p class="badge-status" id="badge-status" role="status"></p>
           <p class="badge-footnote">バッジとポイントはこのブラウザーに保存されます。</p>
         </div>

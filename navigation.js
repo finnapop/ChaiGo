@@ -1,9 +1,8 @@
 (() => {
   const toggle = document.getElementById("menuToggle");
   const nav = document.getElementById("primaryNav");
-  const missions = nav.querySelector(".nav__missions");
-  const summary = missions.querySelector("summary");
-  const sectionLinks = [...missions.querySelectorAll("a")].filter((link) => link.pathname === location.pathname);
+  const dropdowns = [...nav.querySelectorAll("details")];
+  const sectionLinks = [...nav.querySelectorAll("a")].filter((link) => link.hash && link.pathname === location.pathname);
 
   function updateCurrentSection() {
     for (const link of sectionLinks) {
@@ -30,26 +29,38 @@
     window.addEventListener("scroll", updateBackToTop, { passive: true });
   }
 
+  function closeDropdowns(except) {
+    for (const dropdown of dropdowns) {
+      if (dropdown !== except) dropdown.open = false;
+    }
+  }
+
   function setOpen(open) {
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "メニューを閉じる" : "メニューを開く");
     nav.classList.toggle("is-open", open);
-    missions.open = false;
+    closeDropdowns();
   }
 
   toggle.addEventListener("click", () => setOpen(!nav.classList.contains("is-open")));
   document.addEventListener("click", (event) => {
-    if (toggle.contains(event.target) || summary.contains(event.target)) return;
-    if (missions.open || nav.classList.contains("is-open")) setOpen(false);
+    if (toggle.contains(event.target)) return;
+    const summary = event.target.closest("#primaryNav summary");
+    if (summary) closeDropdowns(summary.parentElement);
+    else if (nav.classList.contains("is-open")) setOpen(false);
+    else closeDropdowns();
   });
   document.addEventListener("focusin", (event) => {
-    if (!missions.contains(event.target)) missions.open = false;
+    // On mobile, collapsing a section before the click would move its target.
+    if (nav.classList.contains("is-open") && nav.contains(event.target)) return;
+    closeDropdowns(event.target.closest("details"));
   });
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
-    if (missions.open) {
-      missions.open = false;
-      summary.focus();
+    const dropdown = dropdowns.find((item) => item.open);
+    if (dropdown) {
+      dropdown.open = false;
+      dropdown.querySelector("summary").focus();
     } else if (nav.classList.contains("is-open")) {
       setOpen(false);
       toggle.focus();

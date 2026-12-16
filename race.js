@@ -1,0 +1,326 @@
+(() => {
+  "use strict";
+
+  const $ = (id) => document.getElementById(id);
+  const { BADGES, STAGE_POINTS, DAILY_GAME_LIMIT, STREAK_BONUSES, gameSources, progressChannel, loadProgress } = window.ChaiGoMissionProgress;
+  const { speed, practice, standings, position } = window.ChaiGoRace;
+  const partners = new Map(BADGES.filter((badge) => badge.partnerId).map((badge) => [badge.partnerId, badge]));
+  const partnerIds = [...partners.keys()];
+  const number = new Intl.NumberFormat("ja-JP");
+  const partnerKey = "chaigo.vtubers.partner";
+  const stadium = $("stadium");
+  const clock = $("clock");
+  const room = $("room");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let selected = partnerIds[0];
+  let points = 0;
+  let cloud;
+  let progressRequest = 0;
+  let runners = [];
+  let lanes = [];
+  let frame;
+  let multiplayer = false;
+
+  document.querySelectorAll("[data-points]").forEach((node) => { node.textContent = STAGE_POINTS; });
+  $("limit").textContent = DAILY_GAME_LIMIT;
+  $("bonus").textContent = [...STREAK_BONUSES].map(([days, pt]) => `${days}日連続 ＋${pt} pt`).join(" / ");
+
+  try {
+    const saved = localStorage.getItem(partnerKey);
+    if (partners.has(saved)) selected = saved;
+  } catch {
+    // Partner selection also works without persistent storage.
+  }
+  for (const [partnerId, partner] of partners) {
+    const label = document.createElement("label");
+    const radio = document.createElement("input");
+    const portrait = document.createElement("span");
+    const image = document.createElement("img");
+    radio.type = "radio";
+    radio.name = "partner";
+    radio.value = partnerId;
+    radio.checked = selected === partnerId;
+    label.title = partner.name;
+    image.src = partner.image;
+    image.alt = partner.name;
+    image.draggable = false;
+    portrait.style.backgroundColor = partner.color;
+    portrait.append(image);
+    label.append(radio, portrait);
+    $("partners").append(label);
+  }
+
+  function showStats(total) {
+    $("earned").textContent = number.format(total);
+    $("speed").textContent = speed(total).toFixed(2);
+  }
+
+  function drawLanes(roster) {
+    runners = standings(roster);
+    lanes = runners.map(({ partnerId, mine, cpu, points, lane, rank, time }) => {
+      const row = $("lane").content.firstElementChild.cloneNode(true);
+      row.dataset.id = partnerId;
+      row.classList.toggle("mine", Boolean(mine));
+      row.style.setProperty("--step", `${440 / speed(points)}ms`);
+      row.querySelector(".lane-number").textContent = lane + 1;
+      row.querySelector(".bib b").textContent = partners.get(partnerId).name;
+      row.querySelector(".bib small").textContent = mine ? "YOU" : cpu ? "CPU" : "";
+      row.querySelector(".points").textContent = number.format(points) + " pt";
+      const placing = row.querySelector(".placing");
+      placing.querySelector("b").textContent = rank + "位";
+      placing.querySelector("span").textContent = (time / 1000).toFixed(3) + " 秒";
+      return { row, placing, sprite: row.querySelector(".runner") };
+    });
+    $("lanes").replaceChildren(...lanes.map(({ row }) => row));
+    showStats(runners.find((runner) => runner.mine).points);
+  }
+
+  function preview() {
+    const count = Number($("count").querySelector(":checked").value);
+    drawLanes(practice(partnerIds, selected, points, count));
+  }
+
+  $("partners").addEventListener("change", (event) => {
+    selected = event.target.value;
+    try {
+      localStorage.setItem(partnerKey, selected);
+    } catch {
+      // Keep this page's selection.
+    }
+    preview();
+  });
+  $("count").addEventListener("change", preview);
+
+  async function refreshProgress() {
+    const request = ++progressRequest;
+    try {
+      const account = await window.ChaiGoLearningSync.current();
+      const { progress, missingGames } = await loadProgress(account, undefined, { includeDaily: false, includeHistory: false });
+      if (request !== progressRequest) return;
+      cloud = account;
+      points = progress.earned;
+      if (progress.changed) progressChannel?.postMessage("updated");
+      $("notice").hidden = !missingGames.length && !progress.temporary;
+      $("notice").textContent = "一部の記録を読み込めなかったため、確認できたポイントで走ります。";
+    } catch {
+      if (request !== progressRequest) return;
+      $("notice").hidden = false;
+      $("notice").textContent = "ポイントを読み込めませんでした。再読み込みするか、0 pt で練習できます。";
+      points = 0;
+    }
+    $("start").disabled = false;
+    $("friends").disabled = false;
+    // Keep the starting lineup and points fixed through the finish.
+    if (stadium.dataset.state === "ready") drawLanes(runners.map((runner) => runner.mine ? { ...runner, points } : runner));
+  }
+
+  function showClock(ms) {
+    clock.textContent = "00:" + (ms / 1000).toFixed(2).padStart(5, "0");
+  }
+
+  function reset() {
+    cancelAnimationFrame(frame);
+    $("skip").onclick = null;
+    stadium.dataset.state = "ready";
+    multiplayer = false;
+    $("setup").hidden = false;
+    $("race-status").hidden = $("countdown").hidden = true;
+    showClock(0);
+    preview();
+  }
+
+  function start(startIn = 2400) {
+    if (stadium.dataset.state !== "ready") return;
+    const startTime = performance.now() + startIn;
+    const endTime = Math.max(...runners.map((runner) => runner.time));
+    const mine = runners.find((runner) => runner.mine);
+    const name = partners.get(mine.partnerId).name;
+    const countdown = $("countdown");
+    stadium.dataset.state = "countdown";
+    $("setup").hidden = true;
+    $("race-status").hidden = $("skip").hidden = false;
+    $("reset").hidden = $("again").hidden = true;
+    $("announcement").textContent = name + "、位置について！";
+    $("skip").focus({ preventScroll: true });
+    stadium.scrollIntoView({ block: "nearest" });
+
+    function tick(now) {
+      const elapsed = now - startTime;
+      if (elapsed < 0) {
+        const digit = Math.ceil(-elapsed / (multiplayer ? 1000 : 800)).toString();
+        if (countdown.textContent !== digit) countdown.textContent = digit;
+        countdown.hidden = false;
+        countdown.classList.remove("go");
+      } else {
+        if (stadium.dataset.state === "countdown") {
+          stadium.dataset.state = "running";
+          countdown.textContent = "GO!";
+          countdown.classList.add("go");
+          $("announcement").textContent = name + "、がんばれ！";
+          for (const { row } of lanes) row.classList.add("running");
+        }
+        countdown.hidden = elapsed > 450;
+        showClock(Math.min(elapsed, endTime));
+        runners.forEach((runner, index) => {
+          const { row, sprite, placing } = lanes[index];
+          if (!placing.hidden) return;
+          if (elapsed >= runner.time) {
+            sprite.style.transform = "translateX(100%)";
+            row.classList.remove("running");
+            row.classList.toggle("winner", runner.rank === 1);
+            placing.hidden = false;
+          } else if (!reducedMotion.matches) {
+            sprite.style.transform = `translateX(${position(runner, elapsed) * 100}%)`;
+          }
+        });
+        if (elapsed >= endTime) {
+          stadium.dataset.state = "finished";
+          $("announcement").textContent = `${name}は${runners.length}人中${mine.rank}位！ ${(mine.time / 1000).toFixed(3)} 秒`;
+          $("skip").hidden = true;
+          $("again").hidden = multiplayer;
+          $("reset").hidden = false;
+          $(multiplayer ? "reset" : "again").focus({ preventScroll: true });
+          return;
+        }
+      }
+      frame = requestAnimationFrame(tick);
+    }
+    $("skip").onclick = () => {
+      cancelAnimationFrame(frame);
+      tick(startTime + endTime + 1);
+    };
+    tick(performance.now());
+  }
+
+  $("start").addEventListener("click", () => start());
+  $("reset").addEventListener("click", () => {
+    reset();
+    $("start").focus({ preventScroll: true });
+  });
+  $("again").addEventListener("click", () => {
+    reset();
+    start();
+  });
+
+  let roomCode;
+  let pollTimer;
+  let roomRequest = 0;
+  let busy = false;
+
+  function closeRoom() {
+    ++roomRequest;
+    clearTimeout(pollTimer);
+    roomCode = undefined;
+    busy = false;
+    room.close();
+  }
+
+  function showLobby(roster) {
+    $("room-intro").hidden = $("room-entry").hidden = true;
+    $("lobby").hidden = false;
+    $("leave").textContent = "退室する";
+    $("room-code").textContent = roomCode;
+    $("members").replaceChildren(...roster.map(({ mine, partnerId, points }, index) => {
+      const item = document.createElement("li");
+      item.classList.toggle("mine", mine);
+      item.textContent = [index === 0 && "ホスト", partners.get(partnerId).name, mine && "YOU",
+        number.format(points) + " pt"].filter(Boolean).join(" · ");
+      return item;
+    }));
+    const host = roster[0].mine;
+    const waiting = roster.length + " / 5人　" + (roster.length < 3
+      ? "あと" + (3 - roster.length) + "人でスタートできます。"
+      : host ? "スタートできます！" : "ホストのスタートを待っています。");
+    if ($("waiting").textContent !== waiting) $("waiting").textContent = waiting;
+    $("launch").hidden = !host || roster.length < 3;
+  }
+
+  async function roomAction(type) {
+    if (!cloud || busy) return;
+    const request = ++roomRequest;
+    clearTimeout(pollTimer);
+    const action = { type, code: roomCode };
+    if (type === "join") action.code = $("code").value.toUpperCase();
+    if (type === "join" || type === "create") action.partnerId = selected;
+    const buttons = room.querySelectorAll("button");
+    if (type !== "status") {
+      busy = true;
+      buttons.forEach((button) => { button.disabled = true; });
+    }
+    try {
+      const data = await cloud.race(action);
+      if (request !== roomRequest) return;
+      $("room-error").textContent = "";
+      if (data.left) {
+        closeRoom();
+        return;
+      }
+      if (data.startIn !== null) {
+        closeRoom();
+        multiplayer = true;
+        drawLanes(data.runners);
+        start(data.startIn);
+        return;
+      }
+      roomCode = data.code;
+      showLobby(data.runners);
+    } catch (error) {
+      if (request !== roomRequest) return;
+      $("room-error").textContent = error.message;
+      if (type === "leave" || error.status === 404) {
+        roomCode = undefined;
+        $("lobby").hidden = true;
+        $("room-entry").hidden = $("room-intro").hidden = false;
+        $("leave").textContent = "閉じる";
+      }
+    } finally {
+      if (request === roomRequest) {
+        busy = false;
+        buttons.forEach((button) => { button.disabled = false; });
+        if (roomCode) pollTimer = setTimeout(() => roomAction("status"), 1400);
+      }
+    }
+  }
+
+  $("friends").addEventListener("click", () => {
+    $("room-error").textContent = "";
+    $("leave").textContent = "閉じる";
+    $("room-intro").hidden = false;
+    $("lobby").hidden = true;
+    $("login-prompt").hidden = Boolean(cloud);
+    $("room-login").href = $("lineLogin").href;
+    $("room-entry").hidden = !cloud;
+    room.querySelectorAll("button").forEach((button) => { button.disabled = false; });
+    room.showModal();
+  });
+  $("create").addEventListener("click", () => roomAction("create"));
+  $("launch").addEventListener("click", () => roomAction("start"));
+  $("join-form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    roomAction("join");
+  });
+  $("leave").addEventListener("click", () => roomCode ? roomAction("leave") : closeRoom());
+  room.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    $("leave").click();
+  });
+
+  window.addEventListener("chaigo:session-change", () => {
+    closeRoom();
+    points = 0;
+    cloud = undefined;
+    reset();
+    $("friends").disabled = $("start").disabled = true;
+    refreshProgress();
+  });
+  progressChannel?.addEventListener("message", refreshProgress);
+  window.addEventListener("storage", (event) => {
+    if (!event.key || gameSources.some(({ storageKey }) => storageKey === event.key)) refreshProgress();
+  });
+  window.addEventListener("pageshow", (event) => { if (event.persisted) refreshProgress(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshProgress(); });
+
+  $("friends").disabled = true;
+  preview();
+  refreshProgress();
+})();

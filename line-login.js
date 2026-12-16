@@ -63,6 +63,7 @@
     if (request !== badgeRequest) return;
     for (const slot of badgeSlots) {
       slot.hidden = !badge;
+      slot.classList.toggle("is-partner", Boolean(badge?.partnerId));
       slot.textContent = badge?.icon ?? "";
       slot.style.backgroundColor = badge?.color ?? "";
       slot.style.backgroundImage = badge?.image ? `url("${badge.image}")` : "";

@@ -6,10 +6,8 @@
   } = window.ChaiGoMissionProgress;
   const collection = document.getElementById("badges");
   const list = document.getElementById("badge-list");
-  const partnerList = document.getElementById("partner-badge-list");
-  const partnerCount = document.getElementById("partner-badge-count");
-  const partnerBadges = BADGES.filter((badge) => badge.partnerId);
   const status = document.getElementById("badge-status");
+  const partners = BADGES.filter((badge) => badge.partnerId);
 
   function element(tag, className, text) {
     const item = document.createElement(tag);
@@ -18,61 +16,131 @@
     return item;
   }
 
-  function createGallery(onEquip, onExchange) {
-    const cards = BADGES.map((badge) => {
-      const card = element("li", "badge-card");
+  function createPartnerOptions(card, onSelect) {
+    const heading = element("h3", "badge-name", "チャイ語娘バッジ");
+    heading.id = "partner-badges-title";
+    const group = element("div", "badge-portraits");
+    group.setAttribute("role", "radiogroup");
+    group.setAttribute("aria-labelledby", heading.id);
+    card.classList.add("badge-card--featured");
+    card.append(heading, group);
+
+    const options = partners.map((badge) => {
+      const label = element("label", "badge-portrait");
+      label.id = `badge-${badge.id}`;
+      const radio = document.createElement("input");
+      radio.type = "radio";
+      radio.name = "partner-badge";
+      radio.value = badge.id;
+      radio.disabled = true;
+      radio.addEventListener("change", () => onSelect(badge));
+      const artwork = element("span", "badge-art");
+      artwork.style.backgroundColor = badge.color;
+      const portrait = document.createElement("img");
+      portrait.src = badge.image;
+      portrait.alt = "";
+      artwork.append(portrait);
+      label.append(radio, artwork);
+      group.append(label);
+      return { badge, label, radio };
+    });
+
+    return (progress, busy) => {
+      const available = [];
+      for (const option of options) {
+        const { badge, label, radio } = option;
+        const owned = Boolean(progress?.badges.has(badge.id));
+        const equipped = progress?.equipped === badge.id;
+        const selectable = progress && (collection ? owned : !owned);
+        if (selectable) available.push(option);
+        radio.disabled = busy || !selectable;
+        label.classList.toggle("is-unavailable", !selectable);
+        label.classList.toggle("has-badge", collection ? equipped : owned);
+        label.title = badge.title + (equipped ? "（装備中）" : owned ? "（取得済み）" : collection ? "（未取得）" : "");
+        radio.setAttribute("aria-label", label.title);
+      }
+      const selected = available.find(({ radio }) => radio.checked)
+        ?? available.find(({ badge }) => badge.id === progress.equipped)
+        ?? available[0];
+      for (const option of options) option.radio.checked = option === selected;
+      return selected?.badge;
+    };
+  }
+
+  function createCard(badge, onEquip, onExchange) {
+    const card = element("li", "badge-card");
+    const state = element("span", "badge-state");
+    const button = element("button", "btn badge-action");
+    button.type = "button";
+    button.disabled = true;
+    let progress;
+    let busy;
+    let selected;
+    let renderOptions;
+
+    if (badge) {
       card.id = `badge-${badge.id}`;
       const artwork = element("span", "badge-art", badge.icon);
       artwork.setAttribute("aria-hidden", "true");
       artwork.style.backgroundColor = badge.color;
-      if (badge.partnerId) {
-        artwork.classList.add("partner-icon");
-        artwork.style.backgroundImage = `url("${badge.image}")`;
-        card.style.setProperty("--partner-color", badge.color);
-      }
-
-      const heading = element("h4", "badge-name", badge.title.replace(/バッジ$/, ""));
+      const heading = element("h3", "badge-name", badge.title.replace(/バッジ$/, ""));
       heading.append(document.createElement("wbr"), "バッジ");
-      const state = element("span", "badge-state");
-      const button = element("button", "btn badge-action");
-      button.type = "button";
-      button.disabled = true;
-      button.addEventListener("click", () => {
-        if (card.classList.contains("is-owned")) {
-          onEquip(card.classList.contains("is-equipped") ? null : badge.id);
-        } else {
-          onExchange(badge);
-        }
-      });
-      card.append(artwork, heading, state, button);
-      (badge.partnerId ? partnerList : list).append(card);
-      return { badge, card, state, button };
-    });
+      card.append(artwork, heading);
+    } else {
+      renderOptions = createPartnerOptions(card, select);
+    }
 
-    return (progress, busy) => {
-      const collected = partnerBadges.filter((badge) => progress?.badges.has(badge.id)).length;
-      partnerCount.textContent = progress
-        ? `${collected} / ${partnerBadges.length}${collected === partnerBadges.length ? "　コンプリート！" : ""}`
-        : "";
-      for (const { badge, card, state, button } of cards) {
-        const owned = Boolean(progress?.badges.has(badge.id));
-        const equipped = progress?.equipped === badge.id;
-        const locked = Boolean(collection) && !owned;
-        card.classList.toggle("is-owned", owned);
-        card.classList.toggle("is-equipped", equipped);
-        card.classList.toggle("is-locked", locked);
-        state.textContent = equipped ? "✓ 装備中" : owned ? "取得済み" : `${badge.cost} pt`;
-        const shortfall = badge.cost - (progress?.balance ?? 0);
-        let label = "交換する";
-        if (equipped) label = "外す";
-        else if (owned) label = badge.partnerId ? "推しにする" : "装備する";
-        else if (locked) label = "🔒 未取得";
-        else if (progress?.temporary) label = "保存不可";
-        else if (shortfall > 0) label = `あと ${shortfall} pt`;
-        button.textContent = label;
-        button.disabled = !progress || busy || progress.temporary || locked || (!owned && shortfall > 0);
-        button.setAttribute("aria-label", `${badge.title}　${label}`);
+    button.addEventListener("click", () => {
+      if (progress.badges.has(selected.id)) {
+        onEquip(progress.equipped === selected.id ? null : selected.id);
+      } else {
+        onExchange(selected);
       }
+    });
+    card.append(state, button);
+    list.append(card);
+
+    function select(item) {
+      selected = item;
+      const owned = Boolean(item && progress?.badges.has(item.id));
+      const equipped = owned && progress.equipped === item.id;
+      const locked = Boolean(collection) && !owned;
+      card.classList.toggle("is-owned", owned);
+      card.classList.toggle("is-equipped", equipped);
+      card.classList.toggle("is-locked", locked);
+      if (!item) {
+        state.textContent = `${partners[0].cost} pt`;
+        button.textContent = !progress ? "…" : collection ? "🔒 未取得" : "取得済み";
+        button.disabled = true;
+        button.removeAttribute("aria-label");
+        return;
+      }
+      state.textContent = equipped ? "✓ 装備中" : owned ? "取得済み" : `${item.cost} pt`;
+      const shortfall = item.cost - (progress?.balance ?? 0);
+      let label = "交換する";
+      if (equipped) label = "外す";
+      else if (owned) label = "装備する";
+      else if (locked) label = "🔒 未取得";
+      else if (progress?.temporary) label = "保存不可";
+      else if (shortfall > 0) label = `あと ${shortfall} pt`;
+      button.textContent = label;
+      button.disabled = !progress || busy || progress.temporary || locked || (!owned && shortfall > 0);
+      button.setAttribute("aria-label", `${item.title}　${label}`);
+    }
+
+    return (current, pending) => {
+      progress = current;
+      busy = pending;
+      select(renderOptions ? renderOptions(progress, busy) : badge);
+    };
+  }
+
+  function createGallery(onEquip, onExchange) {
+    const cards = BADGES.filter((badge) => !badge.partnerId)
+      .map((badge) => createCard(badge, onEquip, onExchange));
+    cards.push(createCard(null, onEquip, onExchange));
+    return (progress, busy) => {
+      for (const render of cards) render(progress, busy);
     };
   }
 

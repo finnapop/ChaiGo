@@ -26,7 +26,11 @@
       }
       if (response.status === 401 || response.status === 409) window.ChaiGoLineSession.refresh();
       const data = await response.json().catch(() => null);
-      if (!response.ok || !data) throw new Error(data?.message || unavailable);
+      if (!response.ok || !data) {
+        const error = new Error(data?.message || unavailable);
+        error.status = response.status;
+        throw error;
+      }
       await assertAccount(accountId);
       return data;
     }
@@ -45,6 +49,7 @@
 
     return {
       accountId,
+      race: (action) => request({ operation: "race", action }),
       tone: game("tone"),
       pinyin: game("pinyin"),
       async history() {

@@ -227,7 +227,7 @@
   line-height: 1.35;
 }
 
-.vtuber__intro { padding: 14px 0 24px; }
+.vtuber__intro { padding: 14px 0 48px; }
 .partner-profile {
   padding: 14px 18px 16px;
   border: var(--border);
@@ -275,24 +275,10 @@
 .vtuber__chat { background: var(--lavender); }
 .vtuber__booking { background: var(--nav-pink); }
 .vtuber__links a:is(:hover, :focus-visible, :active) { background: var(--yellow); }
-.vtuber__badge-link {
-  display: flex;
-  width: fit-content;
-  min-height: 44px;
-  align-items: center;
-  gap: 8px;
-  margin: 10px auto 0;
-  color: var(--ink);
-  font-weight: 800;
-  font-size: 14px;
-  text-underline-offset: 4px;
-}
-.vtuber__badge-link .partner-icon { background-color: var(--stage); font-size: 20px; }
-.vtuber__badge-link:hover .partner-icon { box-shadow: 2px 2px var(--ink); }
 
 @media (min-width: 821px) and (max-height: 760px) {
   .vtuber__heading { padding-top: 24px; }
-  .vtuber__intro { padding-block: 10px 12px; }
+  .vtuber__intro { padding-block: 10px 30px; }
   .vtuber__links { margin-top: 20px; }
 }
 

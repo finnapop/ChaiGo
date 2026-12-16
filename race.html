@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#fff7ef" />
+    <meta name="description" content="華語娘賽跑！声調ゲームやピンインゲーム、毎日のミッションでポイントを貯めて、3〜5人の100mレースに挑戦しよう。" />
+    <title>チャイ語娘レース｜ChaiGo!</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700;800;900&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./tonegame_pc.css" />
+    <link rel="stylesheet" href="./navigation.css" />
+    <link rel="stylesheet" href="./line-login.css" />
+    <link rel="stylesheet" href="./race.css" />
+    <script defer src="./navigation.js"></script>
+    <script defer src="./mission-progress.js"></script>
+    <script defer src="./learning-sync.js"></script>
+    <script defer src="./line-login.js"></script>
+    <script defer src="./mockLearningService.js"></script>
+    <script defer src="./mockPinyinLearningService.js"></script>
+    <script defer src="./race-engine.js"></script>
+    <script defer src="./race.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar__inner">
+        <a class="brand" href="./index.html" aria-label="チャイ語娘 ChaiGo! ホーム">
+          <img class="brand__logo" src="./logo.png" alt="チャイ語娘 ChaiGo!" />
+        </a>
+        <button class="menu-toggle" id="menuToggle" type="button" aria-label="メニューを開く" aria-expanded="false" aria-controls="primaryNav">
+          <span></span><span></span><span></span>
+        </button>
+        <nav class="nav" id="primaryNav" aria-label="メインナビゲーション">
+          <a href="./vtubers.html">チャイ語娘</a>
+          <a href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">娘チャット</a>
+          <details class="nav__games">
+            <summary>学習ゲーム</summary>
+            <div class="nav__links">
+              <a href="./tonegame_pc.html">声調ゲーム</a>
+              <a href="./pinyingame_pc.html">ピンインゲーム</a>
+            </div>
+          </details>
+          <a href="./race.html" aria-current="page">娘レース</a>
+          <details class="nav__missions">
+            <summary>ミッション</summary>
+            <div class="nav__links">
+              <a href="./missions.html#checkin">每日チェックイン</a>
+              <a href="./mypage.html#records">学習記録</a>
+              <a href="./missions.html#points">ポイント</a>
+              <a href="./missions.html#badge-shop">バッジショップ</a>
+            </div>
+          </details>
+          <a class="nav__booking" href="https://scheduler.zoom.us/22-terf3f/chaigo" target="_blank" rel="noopener noreferrer">レッスン予約</a>
+        </nav>
+        <div class="topbar__account" id="lineAccount" role="group" aria-label="アカウント"></div>
+      </div>
+    </header>
+
+    <main class="race">
+      <div class="container">
+        <div class="race-intro">
+          <div>
+            <h1>
+              <svg aria-hidden="true" viewBox="0 0 64 60" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round">
+                <path stroke-width="4" d="M4 54 21 6"/>
+                <g transform="translate(21 7) skewX(-19)" stroke-width="3.5">
+                  <path fill="white" d="M0 0Q10 -5 20 0T40 0V30Q30 35 20 30T0 30Z"/>
+                  <path fill="currentColor" stroke="none" d="M0 0Q5 -3 10 -2.5V7.5Q5 7 0 10ZM10 7.5Q15 7.5 20 10V20Q15 17.5 10 17.5ZM0 20Q5 17.5 10 17.5V27.5Q5 27.5 0 30ZM20 0Q25 2.5 30 2.5V12.5Q25 12.5 20 10ZM30 12.5Q35 12.5 40 10V20Q35 22.5 30 22.5ZM20 20Q25 22.5 30 22.5V32.5Q25 32.5 20 30Z"/>
+                </g>
+                <path stroke-width="3" d="M19 46h17m-21 7h11"/>
+              </svg>
+              <span>チャイ語娘<em>レース</em></span>
+            </h1>
+            <p>学習ポイントを貯めるほど、パートナーが速く走るよ！</p>
+          </div>
+
+          <div class="race-stats">
+            <div>
+              <svg aria-hidden="true" viewBox="0 0 44 44" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round">
+                <circle cx="23" cy="23" r="18" fill="#ff9546"/>
+                <circle cx="21" cy="20" r="18" fill="#ffdb26"/>
+                <path fill="#fffcba" d="m21 8 3.7 7.2 8 1.5-5.7 5.6 1 8-7-3.8-7 3.8 1-8-5.7-5.6 8-1.5Z"/>
+              </svg>
+              <div><span>累計獲得</span><strong><span id="earned">—</span> <small>pt</small></strong></div>
+            </div>
+            <div>
+              <svg aria-hidden="true" viewBox="0 0 44 44" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
+                <path fill="#ff85bd" d="M23 4h16L27 18h12L13 41l6-17H9Z"/>
+                <path d="M3 11h9M6 17h2M4 30h7"/>
+              </svg>
+              <div><span>スピード</span><strong>×<span id="speed">—</span></strong></div>
+            </div>
+          </div>
+        </div>
+        <p class="notice" id="notice" role="status" hidden></p>
+        <noscript>レースには JavaScript が必要です。</noscript>
+
+        <section class="stadium panel" aria-label="100メートル走" id="stadium" data-state="ready">
+          <div class="venue">
+            <span class="venue-name">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="#ff7198" stroke="currentColor" stroke-width="2.3">
+                <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3" fill="white"/>
+              </svg>
+              台北スタジアム <b>100 m</b>
+            </span>
+            <span class="timer">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+                <circle cx="12" cy="13.5" r="8.5"/><path d="M10 2h4m-2 0v3m7 2 2-2m-9 4v5l3 1"/>
+              </svg>
+              <span id="clock">00:00.00</span>
+            </span>
+            <span class="sign sign-start">START</span>
+            <span class="sign sign-goal">GOAL</span>
+          </div>
+          <div class="track">
+            <ol id="lanes" aria-label="出走メンバー"></ol>
+            <div class="markings" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="countdown" id="countdown" role="status" hidden></div>
+          </div>
+          <div class="race-controls" id="setup">
+            <fieldset>
+              <legend>パートナーを選択</legend>
+              <div id="partners"></div>
+            </fieldset>
+            <fieldset>
+              <legend>参加人数 <small>CPUを含む</small></legend>
+              <div class="count" id="count">
+                <label><input type="radio" name="count" value="3" /><span>3人</span></label>
+                <label><input type="radio" name="count" value="4" checked /><span>4人</span></label>
+                <label><input type="radio" name="count" value="5" /><span>5人</span></label>
+              </div>
+            </fieldset>
+            <div class="race-actions">
+              <button class="btn" id="friends" type="button">
+                <svg aria-hidden="true" viewBox="0 0 26 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+                  <circle cx="9" cy="7" r="4"/><path d="M2 21a7 7 0 0 1 14 0m1-18a4 4 0 0 1 0 8m2 4q5 1 5 6"/>
+                </svg>
+                友だちと対戦
+              </button>
+              <button class="btn race-start" id="start" type="button" disabled>
+                <svg aria-hidden="true" viewBox="0 0 20 22" width="18" height="20"><path d="M2 3Q2 0 5 2L18 9Q21 11 18 13L5 20Q2 22 2 19Z" fill="currentColor"/></svg>
+                スタート！
+              </button>
+            </div>
+          </div>
+          <div class="race-controls" id="race-status" hidden>
+            <strong id="announcement" role="status"></strong>
+            <div class="race-actions">
+              <button class="btn" id="skip" type="button">結果を見る</button>
+              <button class="btn" id="reset" type="button" hidden>設定に戻る</button>
+              <button class="btn race-start" id="again" type="button" hidden>もう一度走る</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="earn" aria-labelledby="earn-title">
+          <h2 id="earn-title">ポイントを貯めてスピードアップ！</h2>
+          <div class="earn-links">
+            <a href="./tonegame_pc.html">
+              <svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
+                <path d="M5 17v6m6-12v18m6-24v30m6-21v12m6-17v22m6-15v8"/>
+              </svg>
+              <div>声調ゲーム<small>各レベルで全問正解 ＋<span data-points></span> pt</small></div>
+            </a>
+            <a href="./pinyingame_pc.html">
+              <svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M28 14v17m0-9a8 8 0 1 1-16 0 8 8 0 0 1 16 0ZM16 6l5 3 6-5"/>
+              </svg>
+              <div>ピンインゲーム<small>各レベルで全問正解 ＋<span data-points></span> pt</small></div>
+            </a>
+            <a href="./missions.html#checkin">
+              <svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="5" y="8" width="30" height="27" rx="5"/><path d="M5 16h30M13 4v7M27 4v7M14 25l4 4 8-8"/>
+              </svg>
+              <div>Daily Mission<small id="bonus"></small></div>
+            </a>
+          </div>
+          <p>ゲームの獲得上限は合計で1日<span id="limit"></span> pt。各レベルで1日1回獲得できます。特典と交換してもスピードは変わりません。<a href="./missions.html#points">ポイントの詳細</a></p>
+        </section>
+      </div>
+    </main>
+
+    <dialog id="room" class="panel" aria-labelledby="room-title">
+      <h2 id="room-title">友だちと対戦</h2>
+      <p id="room-intro">3〜5人で一緒に走ろう！ 入室時の累計ポイントとパートナーがルーム内に表示されます。同じパートナーを選んだ場合は空いているメンバーに変わります。</p>
+      <div id="login-prompt" hidden>
+        <p>友だちと対戦するには、LINEでログインしてください。</p>
+        <a href="/api/auth/line/login" class="btn" id="room-login">LINEでログイン</a>
+      </div>
+      <div id="room-entry" hidden>
+        <button class="btn race-start" type="button" id="create">ルームを作る</button>
+        <form id="join-form">
+          <label for="code">ルーム番号で参加</label>
+          <input id="code" type="text" autocomplete="off" autocapitalize="characters" maxlength="8" pattern="[A-Fa-f0-9]{8}" placeholder="8桁の番号" required />
+          <button class="btn" type="submit">参加</button>
+        </form>
+      </div>
+      <div id="lobby" hidden>
+        <p>ルーム番号を友だちに伝えよう！<br/>作成から15分間有効です。</p>
+        <strong id="room-code"></strong>
+        <ol id="members"></ol>
+        <p id="waiting" role="status"></p>
+        <button class="btn race-start" type="button" id="launch">スタート！</button>
+      </div>
+      <p id="room-error" role="status"></p>
+      <button type="button" id="leave">閉じる</button>
+    </dialog>
+
+    <!-- Shared joints and details for the five running partners. -->
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+      <defs>
+        <g id="shoe">
+          <path fill="white" d="M-5 -4H5L10 0Q14 1 12 6H-5Z"/>
+          <path fill="var(--trim)" d="M-5 0Q0 3 5-3L10 0Q14 1 12 6H-5Z"/>
+          <path stroke="white" stroke-width="2" d="M-3 4H10"/>
+        </g>
+        <g id="hand">
+          <path fill="#ffdebf" d="M-3 -2L4 -13Q9 -16 11 -11L5 2Q0 7-4 3Z"/>
+          <circle cx="9" cy="-13" r="5" fill="#ffdebf"/>
+        </g>
+        <g id="eye">
+          <ellipse rx="5.6" ry="8" fill="var(--iris)" stroke-width="1.6"/>
+          <ellipse cy="-2.2" rx="4.3" ry="5.5" fill="#281d38" stroke="none"/>
+          <path d="M-8-8Q-3-5 0-9Q4-10 6-6" fill="#281d38" stroke-width="2.2"/>
+          <circle cx="-1.8" cy="-4" r="2.4" fill="white" stroke="none"/>
+          <circle cx="2" cy="3.7" r="1.2" fill="white" stroke="none"/>
+        </g>
+      </defs>
+    </svg>
+    <template id="lane">
+      <li class="lane">
+        <span class="lane-number"></span>
+        <div class="bib">
+          <span><b lang="zh-Hant"></b><small></small></span>
+          <span class="points"></span>
+        </div>
+        <div class="road">
+          <div class="runner" aria-hidden="true">
+            <svg class="sprite" viewBox="0 0 100 104" stroke="#241c34" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" fill="#ffdebf">
+              <g class="stride">
+                <g class="hair-tail" fill="var(--shade)">
+                  <path class="long" d="M40 19Q26 22 18 43Q14 53 4 48Q4 58 15 59L4 64Q16 78 31 68L26 74Q53 76 57 47Z"/>
+                  <path class="short" d="M37 19Q18 27 24 40Q26 51 14 56L24 58L21 63Q31 69 44 58L47 34Z"/>
+                  <g class="bolt">
+                    <path d="M45 16Q21-5 13 21Q12 32 3 31Q10 40 22 31L14 43Q33 49 42 28Z"/>
+                    <path d="M40 19Q26 9 19 27Q31 14 40 25" fill="#45dcff" stroke="none"/>
+                  </g>
+                  <path class="music" d="M23 48Q24 55 20 57L38 53" stroke="#7de0b5" stroke-width="4" fill="none"/>
+                </g>
+                <g transform="translate(47 73)">
+                  <g class="leg leg-far">
+                    <path d="M-5 0V11Q0 16 5 11V0Z"/>
+                    <g transform="translate(0 11)">
+                      <g class="shin">
+                        <path fill="white" d="M-4 0V12H4V0"/>
+                        <use href="#shoe" y="11"/>
+                      </g>
+                    </g>
+                  </g>
+                </g>
+                <g transform="translate(55 57)">
+                  <g class="arm arm-far">
+                    <path d="M-4 0V14H4V0Z"/>
+                    <use href="#hand" y="14"/>
+                  </g>
+                </g>
+                <g transform="translate(45 73)">
+                  <g class="leg">
+                    <path d="M-5 0V11Q0 16 5 11V0Z"/>
+                    <g transform="translate(0 11)">
+                      <g class="shin">
+                        <path fill="white" d="M-4 0V12H4V0"/>
+                        <use href="#shoe" y="11"/>
+                      </g>
+                    </g>
+                  </g>
+                </g>
+                <path fill="var(--jersey)" d="M44 53L60 54Q63 60 56 68L58 78Q42 82 30 74L39 65Z"/>
+                <path fill="none" stroke="var(--trim)" stroke-width="4" d="M36 73Q46 78 55 75M53 56L47 71"/>
+                <path stroke="#fff" stroke-width="2" d="M52 62l5 1m-6 3 4 1"/>
+                <g transform="translate(43 58)">
+                  <g class="arm">
+                    <path d="M-4 0V14H4V0Z"/>
+                    <use href="#hand" y="14"/>
+                    <path fill="var(--trim)" d="M-6 6Q-8-6 0-6T6 6Z"/>
+                  </g>
+                </g>
+                <g class="head">
+                  <circle class="berry" cx="34" cy="17" r="14" fill="var(--hair)"/>
+                  <path fill="var(--hair)" d="M27 45C16 25 31 6 55 6S91 23 85 42L79 49L34 56Z"/>
+                  <path fill="#ffe2ca" d="M35 35L75 18L85 37Q85 41 88 45Q88 59 66 60Q46 62 38 50Q27 53 28 43Q28 38 35 39Z"/>
+                  <use href="#eye" x="60" y="41"/>
+                  <use href="#eye" x="80" y="40"/>
+                  <path fill="#ff7184" stroke-width="1.8" d="M67 50L75 49Q73 58 67 50Z"/>
+                  <path stroke="#ff9f94" stroke-width="4" d="M49 49h6m26-2h2"/>
+                  <path fill="var(--hair)" d="M25 35C18 3 78-8 86 27Q79 30 74 22L74 31Q64 30 56 23L58 31L51 29Q42 38 45 54Q34 51 32 39L29 45Z"/>
+                  <path fill="var(--shine)" stroke="none" d="M30 26Q41 7 65 11L53 14L57 16L44 18L46 20Z"/>
+                  <g class="buns">
+                    <path fill="#ff3b9c" d="M38 22L17 32L21 24L8 24L24 17L18 8Z"/>
+                    <path fill="#fff0cf" d="M24 22Q16 18 22 9Q26 1 35 5Q44 3 45 13Q47 21 37 24Q28 29 24 22Z"/>
+                    <path d="M28 10Q24 12 26 17M32 8Q30 11 31 13" fill="none" stroke="#e3ac8f" stroke-width="2"/>
+                  </g>
+                  <g class="flower">
+                    <path fill="#5fc773" d="M34 23Q16 6 19 26Q13 41 33 32L28 42Q47 37 34 23Z"/>
+                    <path fill="white" d="M31 20C22 13 20 27 26 28C20 35 31 43 35 33C40 41 52 31 44 25C51 18 39 12 37 18Q33 10 31 20Z"/>
+                    <circle fill="#ffd200" cx="35" cy="26" r="5" stroke-width="1.5"/>
+                  </g>
+                  <g class="music">
+                    <path d="M30 39Q24 1 62 6" stroke-width="8" fill="none"/>
+                    <path d="M30 39Q24 1 62 6" stroke-width="4" stroke="#ffce28" fill="none"/>
+                    <rect x="23" y="28" width="21" height="24" rx="9" fill="#ffce28"/>
+                    <path stroke-width="2" d="M29 39v3m4-7v9m4-7v4"/>
+                  </g>
+                  <g class="berry">
+                    <g fill="none" stroke="#734229" stroke-width="1.8">
+                      <circle cx="59" cy="42" r="10.5"/><ellipse cx="80" cy="41" rx="8.5" ry="10"/>
+                      <path d="M70 41h2M39 37l10 4"/>
+                    </g>
+                    <path fill="#ff4356" d="M27 20Q37 15 43 22Q48 29 32 34Q21 27 27 20Z"/>
+                    <path fill="#88d652" d="M30 22L26 17L32 18L35 13L37 20Z"/>
+                  </g>
+                  <path class="bolt" fill="#ffdb00" d="M45 10L25 26L34 27L27 40L48 22L39 21Z"/>
+                </g>
+              </g>
+            </svg>
+          </div>
+        </div>
+        <div class="placing" hidden><b></b><span></span></div>
+      </li>
+    </template>
+    <footer class="footer">
+      <div class="container footer__inner">
+        <a href="./index.html" class="footer-brand"><img src="./logo.png" alt="チャイ語娘 ChaiGo!" /></a>
+        <p>台湾華語を楽しく学ぼう</p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -3,6 +3,7 @@ import tone from "../../tonegame-data.js";
 import pinyin from "../../pinyingame-data.js";
 import missions from "../../mission-progress.js";
 import { callbackUrl } from "./_line.js";
+import { isRaceAction, raceRoom, RaceError } from "./_race.js";
 import { SESSION_COOKIE, allowMethod, openCookie, readCookie, sessionKey } from "./_session.js";
 
 const { applyProgress, completedGames, formatStageReward, dayKey, BADGES, REWARDS } = missions;
@@ -43,6 +44,15 @@ export async function ensureLearningSchema(sql) {
     `,
     sql`ALTER TABLE chaigo_learning_accounts ADD COLUMN IF NOT EXISTS line_game jsonb`,
     sql`
+      CREATE TABLE IF NOT EXISTS chaigo_race_rooms (
+        code text PRIMARY KEY,
+        members jsonb NOT NULL,
+        revision integer NOT NULL DEFAULT 0,
+        starts_at bigint,
+        expires_at timestamptz NOT NULL DEFAULT (now() + interval '15 minutes')
+      )
+    `,
+    sql`
       CREATE TABLE IF NOT EXISTS chaigo_learning_sessions (
         line_user_id text NOT NULL REFERENCES chaigo_learning_accounts(line_user_id),
         game_type text NOT NULL CHECK (game_type IN ('tone', 'pinyin')),
@@ -72,6 +82,7 @@ function validText(value, limit) {
 function validateOperation(body) {
   requireInput(body && typeof body === "object" && !Array.isArray(body));
   const { operation, game, action } = body;
+  if (operation === "race") return requireInput(isRaceAction(action));
   if (operation === "history") return;
   if (operation === "progress") {
     if (action === undefined) return;
@@ -269,6 +280,7 @@ async function updateRound(sql, userId, body) {
 
 export async function runLearningOperation(sql, userId, body) {
   validateOperation(body);
+  if (body.operation === "race") return raceRoom(sql, userId, body.action);
   if (body.operation === "history") {
     return { sessions: (await readHistory(sql, userId)).map(({ data }) => data) };
   }
@@ -295,7 +307,9 @@ export async function learning(req, res) {
     validateOperation(body);
     return res.status(200).json(await runLearningOperation(await getDatabase(), userId, body));
   } catch (error) {
-    if (error instanceof LearningError) return res.status(error.status).json({ message: error.message });
+    if (error instanceof LearningError || error instanceof RaceError) {
+      return res.status(error.status).json({ message: error.message });
+    }
     if (error instanceof SyntaxError) return res.status(400).json({ message: invalid });
     return res.status(503).json({ message: "学習記録に接続できませんでした。時間をおいてもう一度お試しください。" });
   }

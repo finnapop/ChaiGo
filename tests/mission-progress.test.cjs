@@ -18,6 +18,50 @@ function round(type, level, id, timestamp, score = 3) {
   return { type, level, sessionKey: `${type}:${id}`, timestamp, score, total: 3 };
 }
 
+test("six standard badges are followed by the original badge and four distinct partners", () => {
+  const { BADGES, applyProgress } = require("../mission-progress.js");
+  assert.equal(BADGES.length, 11);
+  const partners = BADGES.filter((badge) => badge.partnerId);
+  assert.deepEqual(partners.map((badge) => badge.name), ["寶寶", "花花", "小音", "草莓", "雷醬"]);
+  assert.deepEqual(partners, BADGES.slice(6));
+  assert.equal(partners[0].id, "chaigo");
+  assert.equal(partners[0].image, "./img/partner-baobao.webp");
+  assert.equal(new Set(partners.map((badge) => badge.image)).size, 5);
+  assert.ok(partners.every((badge) => badge.cost === 200));
+  const records = [{ id: "checkin", type: "checkin", points: 400 }];
+  const redeem = () => applyProgress(records, [], { type: "redeem", id: "chaigo" },
+    (entry) => records.push(entry), false, {});
+  assert.equal(redeem().balance, 200);
+  const repeat = redeem();
+  assert.equal(repeat.outcome, "already-redeemed");
+  assert.equal(repeat.balance, 200);
+});
+
+test("each previous character exchange stays owned and can be equipped without paying again", () => {
+  const { applyProgress } = require("../mission-progress.js");
+  const records = [
+    { id: "checkin", type: "checkin", points: 1000 },
+    ...["huahua", "xiaoyin", "caomei", "leijiang"].map((rewardId) => ({
+      id: `reward:${rewardId}`, type: "reward", rewardId, points: -200, equipped: rewardId === "xiaoyin",
+    })),
+  ];
+  const run = (action) => applyProgress(records, [], action, () => {}, false, {});
+  const initial = run();
+  assert.deepEqual([...initial.badges.keys()], ["huahua", "xiaoyin", "caomei", "leijiang"]);
+  assert.equal(initial.equipped, "xiaoyin");
+  assert.equal(initial.activities.size, records.length);
+  assert.equal(initial.tickets.size, 0);
+  assert.equal(run({ type: "equip", id: "chaigo" }).outcome, "not-owned");
+  for (const id of initial.badges.keys()) {
+    assert.equal(run({ type: "redeem", id }).outcome, "already-redeemed");
+    assert.equal(run({ type: "equip", id }).equipped, id);
+    assert.equal(records.filter((entry) => entry.equipped).length, 1);
+  }
+  run({ type: "equip", id: null });
+  assert.equal(run().equipped, undefined);
+  assert.equal(run().balance, 200);
+});
+
 test("one LV1 question per JST day, retries without points, both question banks", async () => {
   const { context, update } = setup();
   const { daily, today } = await update([]);

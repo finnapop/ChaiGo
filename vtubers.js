@@ -1,6 +1,8 @@
 (() => {
   const bios = {
     baobao: {
+      name: "寶寶",
+      color: "#ffd200",
       reading: "バオバオ",
       portraitAlt: "笑顔で両手のハートを作る寶寶",
       bio: "チャイ語娘の主役。おしゃべりが大好きで、初めて会った人ともすぐに仲良しに。",
@@ -8,6 +10,8 @@
       talent: "友だちのモノマネ",
     },
     huahua: {
+      name: "花花",
+      color: "#a1efb3",
       reading: "ホアホア",
       portraitAlt: "白い花を髪に飾って手を振る花花",
       bio: "花屋を見つけると、つい寄り道してしまうのんびり屋。友だちの誕生日には花束を贈る。",
@@ -15,6 +19,8 @@
       talent: "小さな花束を作ること",
     },
     xiaoyin: {
+      name: "小音",
+      color: "#84f5ef",
       reading: "シャオイン",
       portraitAlt: "黄色いヘッドホンに手を添えて歌う小音",
       bio: "歌うことが大好き。黄色いヘッドホンをつけて、今日も新しい曲を探している。",
@@ -22,6 +28,8 @@
       talent: "どんな曲にもハモれること",
     },
     caomei: {
+      name: "草莓",
+      color: "#ffcc9c",
       reading: "ツァオメイ",
       portraitAlt: "丸い眼鏡をかけていちごミルクを持つ草莓",
       bio: "いちごに目がない。休日はカフェを巡って、スイーツの絵日記をつけている。",
@@ -29,6 +37,8 @@
       talent: "お菓子のイラストを描くこと",
     },
     leijiang: {
+      name: "雷醬",
+      color: "#c8baff",
       reading: "レイちゃん",
       portraitAlt: "稲妻の髪飾りをつけてウインクする雷醬",
       bio: "負けず嫌いなチャイ語娘のムードメーカー。ゲームで負けたときの口ぐせは「もう一回！」",
@@ -36,10 +46,9 @@
       talent: "早口言葉",
     },
   };
-  // Use the same names, colors, and portraits as the shop. All partners remain free to select.
-  const profiles = window.ChaiGoMissionProgress.BADGES
-    .filter((badge) => badge.partnerId)
-    .map((badge) => ({ ...bios[badge.partnerId], ...badge }));
+  const profiles = Object.entries(bios).map(([partnerId, bio]) => ({
+    ...bio, partnerId, image: `./img/partner-${partnerId}.webp`,
+  }));
 
   const storageKey = "chaigo.vtubers.partner";
   const stage = document.querySelector(".vtuber");
@@ -49,8 +58,6 @@
   const next = document.getElementById("nextPartner");
   const dots = document.getElementById("partnerDots");
   const portrait = document.getElementById("partnerPortrait");
-  const badgeLink = document.getElementById("partnerBadge");
-  const badgeIcon = badgeLink.querySelector(".partner-icon");
   let active = 0;
 
   const options = profiles.map((profile, index) => {
@@ -90,9 +97,6 @@
     stage.style.setProperty("--stage", profile.color);
     portrait.src = profile.image;
     portrait.alt = profile.portraitAlt;
-    badgeLink.href = `./missions.html#badge-${profile.id}`;
-    badgeIcon.style.backgroundImage = `url("${profile.image}")`;
-    document.getElementById("partnerBadgeTitle").textContent = `${profile.title}を見る`;
     document.getElementById("partnerName").textContent = profile.name;
     document.getElementById("partnerReading").textContent = profile.reading;
     document.getElementById("profileHeading").textContent = `${profile.reading}のプロフィール`;

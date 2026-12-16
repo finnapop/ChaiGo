@@ -36,12 +36,18 @@
         </button>
         <nav class="nav" id="primaryNav" aria-label="メインナビゲーション">
           <a href="./vtubers.html">チャイ語娘</a>
-          <a href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">チャット❤</a>
-          <a href="./tonegame_pc.html">声調ゲーム</a>
-          <a href="./pinyingame_pc.html">ピンインゲーム</a>
+          <a href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">娘チャット</a>
+          <details class="nav__games">
+            <summary>学習ゲーム</summary>
+            <div class="nav__links">
+              <a href="./tonegame_pc.html">声調ゲーム</a>
+              <a href="./pinyingame_pc.html">ピンインゲーム</a>
+            </div>
+          </details>
+          <a href="./race.html">娘レース</a>
           <details class="nav__missions">
             <summary aria-current="page">ミッション</summary>
-            <div class="nav__mission-links">
+            <div class="nav__links">
               <a href="./missions.html#checkin">每日チェックイン</a>
               <a href="./mypage.html#records">学習記録</a>
               <a href="./missions.html#points">ポイント</a>
@@ -143,11 +149,8 @@
             <h2 id="shop-title">バッジショップ</h2>
             <span class="mission-chip">使えるポイント <span id="shop-balance">—</span> pt</span>
           </div>
-          <p class="badge-caption">学習で貯めたポイントで、推しのバッジを集めよう！交換後はいつでも無料で付け替えられます。 <a href="./mypage.html#badges">マイバッジを見る →</a></p>
-          <h3 class="badge-group-title" id="partner-badges-title">チャイ語娘バッジ <span id="partner-badge-count"></span></h3>
-          <ul class="badge-grid partner-badges" id="partner-badge-list" aria-labelledby="partner-badges-title"></ul>
-          <h3 class="badge-group-title" id="other-badges-title">その他のバッジ</h3>
-          <ul class="badge-grid" id="badge-list" aria-labelledby="other-badges-title"></ul>
+          <p class="badge-caption">一度交換したバッジは、いつでも無料で付け替えられます。 <a href="./mypage.html#badges">マイバッジを見る →</a></p>
+          <ul class="badge-grid" id="badge-list"></ul>
           <p class="badge-status" id="badge-status" role="status"></p>
         </section>
 
