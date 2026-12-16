@@ -102,7 +102,7 @@
               <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20" fill="#ff7198" stroke="currentColor" stroke-width="2.3">
                 <path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3" fill="white"/>
               </svg>
-              台北スタジアム <b>100 m</b>
+              台北スタジアム <b id="race-label">100 m</b>
             </span>
             <span class="timer">
               <svg aria-hidden="true" viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
@@ -110,12 +110,10 @@
               </svg>
               <span id="clock">00:00.00</span>
             </span>
-            <span class="sign sign-start">START</span>
-            <span class="sign sign-goal">GOAL</span>
           </div>
           <div class="track">
             <ol id="lanes" aria-label="出走メンバー"></ol>
-            <div class="markings" aria-hidden="true"><i></i><i></i><i></i></div>
+            <div class="markings" aria-hidden="true"></div>
             <div class="countdown" id="countdown" role="status" hidden></div>
           </div>
           <div class="race-controls" id="setup">
@@ -178,6 +176,49 @@
           </div>
           <p>ゲームの獲得上限は合計で1日<span id="limit"></span> pt。各レベルで1日1回獲得できます。特典と交換してもスピードは変わりません。<a href="./missions.html#points">ポイントの詳細</a></p>
         </section>
+
+        <section class="weekly panel" id="leaderboard" aria-labelledby="weekly-title">
+          <div class="weekly-heading">
+            <h2 id="weekly-title">
+              <svg aria-hidden="true" viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="3">
+                <path stroke-width="4" d="M15 13H5q0 16 15 16m25-16h10q0 16-15 16"/>
+                <path fill="#ffa844" d="M26 34h8v12h-8zM19 45h22l3 9H16z"/>
+                <path fill="#ffd520" d="M13 6h34q0 31-17 31T13 6Z"/>
+                <path stroke-width="2" fill="#fffbea" d="m30 11 2.8 5.6 6.2.9-4.5 4.4 1.1 6.1-5.6-2.9-5.6 2.9 1.1-6.1-4.5-4.4 6.2-.9Z"/>
+              </svg>
+              <span><small>LEADERBOARD</small>週間レース</span>
+            </h2>
+            <div class="weekly-switch" role="group" aria-label="ランキングの表示期間">
+              <button type="button" id="weekly-current" aria-pressed="true">今週の順位</button>
+              <button type="button" id="weekly-last" aria-pressed="false">先週の結果</button>
+            </div>
+          </div>
+          <div class="weekly-info">
+            <span id="weekly-period"></span>
+            <span>毎週月曜 0:00（日本時間）に自動開催</span>
+          </div>
+          <table aria-labelledby="weekly-title weekly-period">
+            <thead>
+              <tr>
+                <th scope="col">順位</th>
+                <th scope="col">パートナー</th>
+                <th scope="col">週間獲得</th>
+                <th scope="col" aria-sort="descending">累計<span>ポイント</span></th>
+                <th scope="col" id="heat-result" hidden>組内順位</th>
+              </tr>
+            </thead>
+            <tbody id="weekly-rows"></tbody>
+          </table>
+          <div class="weekly-footer">
+            <div>
+              <p id="weekly-status" role="status">ランキングを読み込んでいます…</p>
+              <p>ポイントを獲得した週に自動参加。順位は累計ポイント順で、同点は同順位です。</p>
+            </div>
+            <a class="btn" id="weekly-login" href="/api/auth/line/login" hidden>LINEでログイン</a>
+            <button class="btn race-start" type="button" id="replay" hidden>自分のレースを見る</button>
+            <button class="btn" type="button" id="weekly-retry" hidden>再読み込み</button>
+          </div>
+        </section>
       </div>
     </main>
 
@@ -229,8 +270,7 @@
       </defs>
     </svg>
     <template id="lane">
-      <li class="lane">
-        <span class="lane-number"></span>
+      <li class="lane character">
         <div class="bib">
           <span><b lang="zh-Hant"></b><small></small></span>
           <span class="points"></span>

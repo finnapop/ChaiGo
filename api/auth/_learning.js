@@ -4,6 +4,7 @@ import pinyin from "../../pinyingame-data.js";
 import missions from "../../mission-progress.js";
 import { callbackUrl } from "./_line.js";
 import { isRaceAction, raceRoom, RaceError } from "./_race.js";
+import { weeklyBoard } from "./_weekly.js";
 import { SESSION_COOKIE, allowMethod, openCookie, readCookie, sessionKey } from "./_session.js";
 
 const { applyProgress, completedGames, formatStageReward, dayKey, BADGES, REWARDS } = missions;
@@ -43,6 +44,13 @@ export async function ensureLearningSchema(sql) {
       )
     `,
     sql`ALTER TABLE chaigo_learning_accounts ADD COLUMN IF NOT EXISTS line_game jsonb`,
+    sql`ALTER TABLE chaigo_learning_accounts ADD COLUMN IF NOT EXISTS race_partner text`,
+    sql`
+      CREATE TABLE IF NOT EXISTS chaigo_weekly_races (
+        week_start date PRIMARY KEY,
+        heats jsonb NOT NULL
+      )
+    `,
     sql`
       CREATE TABLE IF NOT EXISTS chaigo_race_rooms (
         code text PRIMARY KEY,
@@ -82,6 +90,9 @@ function validText(value, limit) {
 function validateOperation(body) {
   requireInput(body && typeof body === "object" && !Array.isArray(body));
   const { operation, game, action } = body;
+  if (operation === "weekly") {
+    return requireInput(body.partnerId === undefined || BADGES.some((badge) => badge.partnerId === body.partnerId));
+  }
   if (operation === "race") return requireInput(isRaceAction(action));
   if (operation === "history") return;
   if (operation === "progress") {
@@ -280,12 +291,21 @@ async function updateRound(sql, userId, body) {
 
 export async function runLearningOperation(sql, userId, body) {
   validateOperation(body);
+  if (body.operation === "weekly") return weeklyBoard(sql, userId, body.partnerId);
   if (body.operation === "race") return raceRoom(sql, userId, body.action);
   if (body.operation === "history") {
     return { sessions: (await readHistory(sql, userId)).map(({ data }) => data) };
   }
   if (body.operation === "progress") return readProgress(sql, userId, body);
   return updateRound(sql, userId, body);
+}
+
+export async function publicWeeklyBoard(res) {
+  try {
+    return res.status(200).json(await weeklyBoard(await getDatabase()));
+  } catch {
+    return res.status(503).json({ message: "ランキングを読み込めませんでした。" });
+  }
 }
 
 export async function learning(req, res) {

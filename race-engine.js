@@ -4,6 +4,13 @@
   // The bonus grows more slowly at higher totals, with no hard cap.
   const speed = (points) => 1 + 0.2 * Math.log2(1 + points / 30);
   const finishTime = (points) => 10000 / speed(points);
+  const WEEK = 7 * 86400000;
+
+  // Monday 00:00 in Japan. Tokyo has no daylight saving changes.
+  function weekStart(now) {
+    const monday = Date.parse("1970-01-05T00:00:00+09:00");
+    return monday + Math.floor((now - monday) / WEEK) * WEEK;
+  }
 
   function shuffled(items) {
     const array = [...items];
@@ -14,14 +21,18 @@
     return array;
   }
 
-  function practice(partners, partnerId, points, count) {
+  function fillWithCpu(partners, runners, count) {
     if (![3, 4, 5].includes(count)) throw new RangeError("Choose 3 to 5 runners");
-    const opponents = shuffled(partners.filter((id) => id !== partnerId));
+    const opponents = shuffled(partners.filter((id) => !runners.some(({ partnerId }) => id === partnerId)));
     const scores = shuffled([0, 5, 10, 15, 20, 30, 45, 60, 80, 100]);
     return [
-      { partnerId, points, mine: true },
-      ...opponents.slice(0, count - 1).map((id, i) => ({ partnerId: id, points: scores[i], cpu: true })),
+      ...runners,
+      ...opponents.slice(0, count - runners.length).map((id, i) => ({ partnerId: id, points: scores[i], cpu: true })),
     ];
+  }
+
+  function practice(partners, partnerId, points, count) {
+    return fillWithCpu(partners, [{ partnerId, points, mine: true }], count);
   }
 
   function standings(runners) {
@@ -40,7 +51,7 @@
     return t + 0.04 * (Math.sin(t * Math.PI * 2 + phase) - Math.sin(phase));
   }
 
-  const engine = { speed, finishTime, practice, standings, position };
+  const engine = { speed, finishTime, practice, fillWithCpu, standings, position, weekStart, WEEK };
   if (typeof module === "object" && module.exports) module.exports = engine;
   else window.ChaiGoRace = Object.freeze(engine);
 })();

@@ -1,5 +1,4 @@
 .vtuber {
-  --lavender: #c8baff;
   --stage: var(--yellow);
   --pattern: radial-gradient(rgb(117 54 0 / 20%) 2px, transparent 2.5px) 0 0 / 16px 16px var(--stage);
   position: relative;

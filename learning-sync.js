@@ -49,6 +49,7 @@
 
     return {
       accountId,
+      weekly: (partnerId) => request({ operation: "weekly", partnerId }),
       race: (action) => request({ operation: "race", action }),
       tone: game("tone"),
       pinyin: game("pinyin"),

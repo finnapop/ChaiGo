@@ -1,5 +1,6 @@
 :root {
   --nav-pink: #fdafed;
+  --lavender: #c8baff;
   --menu-divider: 1px solid rgb(17 17 17 / 50%);
 }
 
@@ -170,7 +171,7 @@
   gap: 7px;
   border-color: var(--ink);
   border-radius: 10px;
-  background: var(--nav-pink);
+  background: var(--lavender);
   box-shadow: 3px 3px 0 var(--ink);
   font-size: 14px;
   white-space: nowrap;
