@@ -22,6 +22,8 @@ import { handleTTS } from "./chat_tts.js";
 import { handleRVC } from "./chat_rvc.js";
 import { uploadTTS } from "./chat_tts_blob.js";
 import { getAudioDuration } from "./chat_audio.js";
+import { readLineWebhook } from "./_line-webhook.js";
+import { selectedLineMode, syncLineGameEvent } from "./_line-learning.js";
 
 const userModes = new Map();
 
@@ -35,16 +37,17 @@ export default async function handler(req, res) {
 
   try {
 
-    const body =
-      typeof req.body === "string"
-        ? JSON.parse(req.body)
-        : req.body;
+    const secret = process.env.LINE_CHANNEL_SECRET;
+    const webhook = await readLineWebhook(req, secret);
+    if (webhook.status) return res.status(webhook.status).end();
+    const learningEnabled = Boolean(secret && process.env.DATABASE_URL);
 
-    for (const event of body.events || []) {
+    for (const event of webhook.events) {
 
       if (
         event.type !== "message" ||
-        !event.message
+        !event.message ||
+        event.mode === "standby"
       ) {
         continue;
       }
@@ -250,6 +253,24 @@ export default async function handler(req, res) {
       const normalizedMessage =
         message.toLowerCase();
 
+      const selectedMode = selectedLineMode(message);
+      let syncedGame;
+      if (learningEnabled) {
+        try {
+          syncedGame = await syncLineGameEvent(event, message);
+        } catch {
+          // Keep the chat entry available during a learning database outage.
+          if (selectedMode !== "chat" && (selectedMode || userModes.get(userId) !== "chat")) {
+            return res.status(503).json({ error: "Learning records temporarily unavailable" });
+          }
+        }
+      }
+      if (syncedGame?.mode) userModes.set(userId, syncedGame.mode);
+      if (syncedGame?.handled) {
+        if (syncedGame.messages) await replyToLine(event.replyToken, syncedGame.messages);
+        continue;
+      }
+
       // ======================================================
       // 🎧 聲調遊戲入口
       // ======================================================
@@ -331,7 +352,7 @@ export default async function handler(req, res) {
       // ======================================================
 
       if (
-        mode === "tone"
+        mode === "tone" && syncedGame?.mode !== "tone"
       ) {
 
         const handled =
@@ -350,7 +371,7 @@ export default async function handler(req, res) {
       // ======================================================
 
       if (
-        mode === "pinyin"
+        mode === "pinyin" && syncedGame?.mode !== "pinyin"
       ) {
 
         const handled =

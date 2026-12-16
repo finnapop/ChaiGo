@@ -161,5 +161,11 @@ function checkPinyin(question, answer) {
   return { isCorrect, hasCorrectBase };
 }
 
-window.ChaiGoPinyinGameData = Object.freeze({ QUESTIONS_BY_LEVEL, formattedPinyin, checkPinyin });
+function questionId(question) {
+  return `lv${question.level}-${question.pinyin}-${question.char}`;
+}
+
+const pinyinGameData = Object.freeze({ QUESTIONS_BY_LEVEL, formattedPinyin, checkPinyin, questionId });
+if (typeof module === "object" && module.exports) module.exports = pinyinGameData;
+else window.ChaiGoPinyinGameData = pinyinGameData;
 })();

@@ -16,13 +16,14 @@
     <script defer src="./tonegame-data.js"></script>
     <script defer src="./mockLearningService.js"></script>
     <script defer src="./mockPinyinLearningService.js"></script>
-    <script defer src="./record.js"></script>
     <script defer src="./navigation.js"></script>
     <script defer src="./mission-progress.js"></script>
+    <script defer src="./learning-sync.js"></script>
     <script defer src="./line-login.js"></script>
+    <script defer src="./record.js"></script>
     <script defer src="./badges.js"></script>
   </head>
-  <body>
+  <body data-back-to-top>
     <header class="topbar">
       <div class="container topbar__inner">
         <a class="brand" href="./index.html" aria-label="チャイ語娘 ChaiGo! ホーム">
@@ -73,8 +74,11 @@
             <h2 id="badges-title">マイバッジ <span id="badge-count"></span></h2>
             <a class="badge-link" href="./missions.html#badge-shop">バッジショップへ →</a>
           </div>
-          <p class="badge-caption">好きなバッジを1つ装備すると、名前の横やゲームの結果に表示されます。</p>
-          <ul class="badge-grid" id="badge-list"></ul>
+          <p class="badge-caption">推しのバッジをひとつ選ぶと、名前の横やゲームの結果に表示されます。</p>
+          <h3 class="badge-group-title" id="partner-badges-title">チャイ語娘バッジ <span id="partner-badge-count"></span></h3>
+          <ul class="badge-grid partner-badges" id="partner-badge-list" aria-labelledby="partner-badges-title"></ul>
+          <h3 class="badge-group-title" id="other-badges-title">その他のバッジ</h3>
+          <ul class="badge-grid" id="badge-list" aria-labelledby="other-badges-title"></ul>
           <p class="badge-status" id="badge-status" role="status"></p>
           <p class="badge-footnote">バッジとポイントはこのブラウザーに保存されます。</p>
         </div>

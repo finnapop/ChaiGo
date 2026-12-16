@@ -9,6 +9,35 @@
 
 .nav.is-open { display: flex; }
 
+.back-to-top {
+  position: fixed;
+  z-index: 10;
+  right: max(12px, env(safe-area-inset-right));
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border: var(--border);
+  border-radius: 50%;
+  box-shadow: 3px 3px var(--ink);
+  background: var(--yellow);
+  color: var(--ink);
+  font: 900 26px/1 system-ui, sans-serif;
+  text-decoration: none;
+}
+.back-to-top:is(:hover, :focus-visible) { background: var(--nav-pink); }
+.back-to-top:active { transform: translateY(2px); box-shadow: 1px 1px var(--ink); }
+body[data-back-to-top] main :is(a, button, input) { scroll-margin-bottom: 76px; }
+@media (max-width: 980px) {
+  .back-to-top {
+    right: max(6px, env(safe-area-inset-right));
+    width: 42px;
+    height: 42px;
+    font-size: 23px;
+  }
+}
+
 .nav a, .nav summary {
   position: relative;
   padding: 10px 12px;

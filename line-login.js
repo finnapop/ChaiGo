@@ -56,8 +56,11 @@
 
   const badgeSlots = document.querySelectorAll(".player-badge");
   const resultPlayer = document.getElementById("result-player");
+  let badgeRequest = 0;
   async function refreshBadge() {
+    const request = ++badgeRequest;
     const badge = await window.ChaiGoMissionProgress.readEquippedBadge().catch(() => null);
+    if (request !== badgeRequest) return;
     for (const slot of badgeSlots) {
       slot.hidden = !badge;
       slot.textContent = badge?.icon ?? "";
@@ -76,11 +79,11 @@
   }
 
   if (window.ChaiGoMissionProgress) {
-    refreshBadge();
     window.ChaiGoMissionProgress.progressChannel?.addEventListener("message", (event) => {
       if (event.data === "equipped") refreshBadge();
     });
     window.addEventListener("chaigo:badge-change", refreshBadge);
+    window.addEventListener("chaigo:session-change", refreshBadge);
     window.addEventListener("pageshow", (event) => { if (event.persisted) refreshBadge(); });
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshBadge(); });
   }
@@ -96,6 +99,18 @@
   let expiresAt;
   let expiryTimer;
   let sessionRequest;
+  let sessionCheck;
+  let currentSession = usesLocalAuth ? undefined : null;
+  let renderedAccount;
+
+  window.ChaiGoLineSession = {
+    async read() {
+      await sessionCheck;
+      if (currentSession === undefined) throw new Error(sessionUnavailable);
+      return currentSession?.user ?? null;
+    },
+    refresh: refreshSession,
+  };
 
   const loginResult = new URLSearchParams(location.hash.slice(1)).get("line-login");
   if (usesLocalAuth && Object.hasOwn(messages, loginResult)) {
@@ -116,7 +131,11 @@
     clearTimeout(expiryTimer);
     expiresAt = session?.expiresAt;
     const user = session?.user;
-    const changedAccount = guest.hidden !== Boolean(user);
+    const accountId = user?.userId ?? null;
+    const changedAccount = renderedAccount !== accountId;
+    const wasRendered = renderedAccount !== undefined;
+    currentSession = session;
+    renderedAccount = accountId;
     const menuHadFocus = menu.contains(document.activeElement);
     guest.hidden = Boolean(user);
     logout.hidden = !user;
@@ -129,6 +148,7 @@
     if (changedAccount) {
       setMenuOpen(false);
       if (menuHadFocus) userButton.focus();
+      if (wasRendered) window.dispatchEvent(new Event("chaigo:session-change"));
     }
 
     if (!user) return;
@@ -138,11 +158,15 @@
     }, Math.max(0, expiresAt - Date.now()));
   }
 
-  async function refreshSession() {
-    if (logout.disabled || sessionRequest) return;
+  function refreshSession() {
+    if (logout.disabled || sessionRequest) return sessionCheck;
     const request = new AbortController();
     sessionRequest = request;
+    sessionCheck = checkSession(request);
+    return sessionCheck;
+  }
 
+  async function checkSession(request) {
     try {
       const response = await fetch("/api/auth/me", { cache: "no-store", signal: request.signal });
       if (request.signal.aborted) return;
@@ -183,7 +207,10 @@
     }
   });
 
-  if (!usesLocalAuth) return;
+  if (!usesLocalAuth) {
+    if (window.ChaiGoMissionProgress) refreshBadge();
+    return;
+  }
 
   logout.addEventListener("click", async () => {
     sessionRequest?.abort();
@@ -210,4 +237,5 @@
   });
   window.addEventListener("focus", refreshSession);
   refreshSession();
+  if (window.ChaiGoMissionProgress) refreshBadge();
 })();

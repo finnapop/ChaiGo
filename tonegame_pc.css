@@ -150,7 +150,7 @@ img { display: block; max-width: 100%; }
 .inline-result .result-stat > span { font-size: 11px; }
 .inline-result .result-stat > strong { font-size: 26px; }
 .inline-result .result-message { margin: 16px 0 7px; font-size: 15px; }
-.inline-result .result-save-status { margin: 8px 0; font-size: 11px; }
+.inline-result .result-save-status { margin: 8px 0; font-size: 12px; white-space: pre-line; text-wrap: balance; }
 .inline-result .result-actions { gap: 9px; margin-top: 13px; }
 .inline-result .result-actions .btn { min-height: 42px; padding: 8px 11px; border-radius: 12px; font-size: 12px; }
 .inline-result .retry-link { margin-top: 10px; }
@@ -160,6 +160,18 @@ img { display: block; max-width: 100%; }
 .answer-save-row .retry-link { padding: 0; }
 .answer-save-row .btn { flex: 0 0 auto; }
 .inline-result .btn:disabled { cursor: not-allowed; }
+
+/* Dock the companion by the footer so it can't cover the result or replay buttons. */
+@media (min-width: 901px) and (max-width: 1620px) {
+  body[data-game-state="result"] { position: relative; }
+  body[data-game-state="result"] .floating-vtuber {
+    position: absolute;
+    bottom: 8px;
+  }
+  body[data-game-state="result"] .floating-vtuber__bubble { min-height: 56px; padding: 7px 12px; font-size: 13px; }
+  body[data-game-state="result"] .floating-vtuber__character { height: 64px; }
+  body[data-game-state="result"] .footer__inner { padding-right: 240px; }
+}
 
 .game-container, .records-container { max-width: 1030px; }
 .game-topline { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 17px; }

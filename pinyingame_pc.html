@@ -23,8 +23,10 @@
     <link rel="stylesheet" href="./line-login.css" />
     <script defer src="./navigation.js"></script>
     <script defer src="./mission-progress.js"></script>
+    <script defer src="./learning-sync.js"></script>
     <script defer src="./line-login.js"></script>
     <script defer src="./pinyingame-data.js"></script>
+    <script defer src="./mockLearningService.js"></script>
     <script defer src="./mockPinyinLearningService.js"></script>
     <script defer src="./pinyingame_pc.js"></script>
     <script defer src="./floating-vtuber.js"></script>
@@ -89,7 +91,7 @@
                     <h3 id="setup-title">レベルを選ぶ</h3>
                   </div>
                 </div>
-                <p class="field-note">1ラウンドは 3 問。正解すると 1 点です。</p>
+                <p class="field-note">1ラウンドは3問。各問2回目までに正解すると1点です。</p>
                 <div class="level-list" id="level-list" aria-label="レベル選択">
                   <button class="level-card is-selected" type="button" data-level="1" aria-pressed="true">
                     <span class="level-card__number">LV1</span>
@@ -141,7 +143,7 @@
                       <span><b>shū</b><small>声調記号で入力</small></span>
                     </div>
                   </div>
-                  <p class="guide-note"><img src="./avatar.png" alt="" />2 回目までに正解すると 1 点。問題は 1 題ずつ表示されます。</p>
+                  <p class="guide-note"><img src="./avatar.png" alt="" />全3問正解で5 pt。各ステージ1日1回、声調・ピンイン合計で1日15 ptまで。</p>
                 </div>
 
                 <div class="inline-game" id="game-content" hidden>
@@ -174,6 +176,7 @@
                         autocomplete="off"
                         autocapitalize="none"
                         spellcheck="false"
+                        maxlength="300"
                         aria-describedby="input-help"
                         required
                       />

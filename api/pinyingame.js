@@ -436,10 +436,11 @@ function numberToToneMark(
 // ============================================================
 
 async function showLevelSelection(
-  replyToken
+  replyToken,
+  reply
 ) {
 
-  await replyToLine(
+  await reply(
     replyToken,
     [
       {
@@ -466,7 +467,8 @@ async function showLevelSelection(
 async function sendQuestion(
   event,
   game,
-  introText
+  introText,
+  reply
 ) {
 
   const question =
@@ -475,7 +477,7 @@ async function sendQuestion(
     ];
 
 
-  await replyToLine(
+  await reply(
     event.replyToken,
     [
       {
@@ -502,7 +504,8 @@ async function sendQuestion(
 // ============================================================
 
 async function startLevel1(
-  event
+  event,
+  { games, reply }
 ) {
 
   const userId =
@@ -549,7 +552,8 @@ async function startLevel1(
     game,
     "🔤 LV1 ピンインチャレンジ開始！💗\n\n" +
     "1ラウンド 3問\n" +
-    "漢字を見て、ピンイン＋声調を入力してね！"
+    "漢字を見て、ピンイン＋声調を入力してね！",
+    reply
   );
 }
 
@@ -560,7 +564,8 @@ async function startLevel1(
 
 async function playHint(
   event,
-  game
+  game,
+  reply
 ) {
 
   const question =
@@ -569,7 +574,7 @@ async function playHint(
     ];
 
 
-  await replyToLine(
+  await reply(
     event.replyToken,
     [
       {
@@ -601,8 +606,11 @@ async function playHint(
 async function nextQuestion(
   event,
   game,
-  resultText
+  resultText,
+  context
 ) {
+
+  const { games, reply } = context;
 
   game.questionIndex++;
 
@@ -625,7 +633,7 @@ async function nextQuestion(
       ];
 
 
-    await replyToLine(
+    await reply(
       event.replyToken,
       [
         {
@@ -684,12 +692,13 @@ async function nextQuestion(
   }
 
 
+  const reward = context.stageReward?.(game) ?? "";
   games.delete(
     event.source.userId
   );
 
 
-  await replyToLine(
+  await reply(
     event.replyToken,
     [
       {
@@ -701,6 +710,7 @@ async function nextQuestion(
           `成績：${finalScore} / 3\n` +
           `正答率：${percentage}%\n\n` +
           resultMessage +
+          (reward ? `\n\n${reward}` : "") +
           "\n\n" +
           "もう一度チャレンジする？\n" +
           "「LV1」と入力してね！💗"
@@ -719,8 +729,11 @@ async function nextQuestion(
 
 export async function handlePinyinGame(
   event,
-  message
+  message,
+  context = { games, reply: replyToLine }
 ) {
+
+  const { games, reply } = context;
 
   const userId =
     event.source.userId;
@@ -742,7 +755,8 @@ export async function handlePinyinGame(
   ) {
 
     await showLevelSelection(
-      event.replyToken
+      event.replyToken,
+      reply
     );
 
     return true;
@@ -759,7 +773,8 @@ export async function handlePinyinGame(
   ) {
 
     await startLevel1(
-      event
+      event,
+      context
     );
 
     return true;
@@ -775,7 +790,7 @@ export async function handlePinyinGame(
     normalizedMessage === "level2"
   ) {
 
-    await replyToLine(
+    await reply(
       event.replyToken,
       [
         {
@@ -802,7 +817,7 @@ export async function handlePinyinGame(
     normalizedMessage === "level3"
   ) {
 
-    await replyToLine(
+    await reply(
       event.replyToken,
       [
         {
@@ -829,7 +844,7 @@ export async function handlePinyinGame(
     normalizedMessage === "level4"
   ) {
 
-    await replyToLine(
+    await reply(
       event.replyToken,
       [
         {
@@ -895,7 +910,7 @@ export async function handlePinyinGame(
       game.attempts === 0
     ) {
 
-      await replyToLine(
+      await reply(
         event.replyToken,
         [
           {
@@ -920,7 +935,7 @@ export async function handlePinyinGame(
       game.hintUsed
     ) {
 
-      await replyToLine(
+      await reply(
         event.replyToken,
         [
           {
@@ -942,7 +957,8 @@ export async function handlePinyinGame(
 
     await playHint(
       event,
-      game
+      game,
+      reply
     );
 
 
@@ -986,7 +1002,8 @@ export async function handlePinyinGame(
       game,
       "🎉 正解！\n\n" +
       `【${question.char}】 → ${toneMarked}\n` +
-      `⭐ 現在のスコア：${game.score} / ${game.questionIndex + 1}`
+      `⭐ 現在のスコア：${game.score} / ${game.questionIndex + 1}`,
+      context
     );
 
 
@@ -1037,7 +1054,7 @@ export async function handlePinyinGame(
     }
 
 
-    await replyToLine(
+    await reply(
       event.replyToken,
       [
         {
@@ -1074,7 +1091,8 @@ export async function handlePinyinGame(
     event,
     game,
     "❌ 残念！\n\n" +
-    `正解：${correctToneMarked}`
+    `正解：${correctToneMarked}`,
+    context
   );
 
 

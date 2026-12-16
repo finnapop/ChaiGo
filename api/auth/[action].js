@@ -45,5 +45,6 @@ export default function handler(req, res) {
   const action = requestAction(req);
   if (action === "me") return me(req, res);
   if (action === "logout") return logout(req, res);
+  if (action === "learning") return import("./_learning.js").then(({ learning }) => learning(req, res));
   return res.status(404).json({ message: "指定のページが見つかりませんでした。" });
 }

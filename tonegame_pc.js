@@ -13,13 +13,6 @@ if (!gameData || !learningService) {
 
 const { TONE_OPTIONS, LEVELS, QUESTIONS_BY_LEVEL, ANSWER_OPTIONS_BY_LEVEL } = gameData;
 const LEVEL_BY_ID = new Map(LEVELS.map((level) => [level.id, level]));
-const {
-  MOCK_PLAYER,
-  completeSession,
-  getPlayer,
-  saveAnswer,
-  startSession,
-} = learningService;
 
 const elements = Object.fromEntries(
   [
@@ -148,7 +141,8 @@ async function initialize() {
   setSetupLocked(false);
   updateStartGameLabel();
   try {
-    await getPlayer();
+    const cloud = await window.ChaiGoLearningSync?.current();
+    if (!cloud) await learningService.getPlayer();
     elements["start-game"].disabled = false;
   } catch (error) {
     setRecordStatus(`ゲームの準備に失敗しました：${error.message}`, "error");
@@ -201,7 +195,7 @@ async function startGame() {
   if (state.phase !== "ready" || state.isStarting) return;
   state.isStarting = true;
   elements["start-game"].disabled = true;
-  elements["setup-message"].textContent = "問題と新しい Mock ゲーム場次を準備しています…";
+  elements["setup-message"].textContent = "問題と学習記録を準備しています…";
   setSetupLocked(true);
 
   if (!state.pendingStart) {
@@ -224,15 +218,24 @@ async function startGame() {
     };
   }
   try {
-    const response = await startSession(state.pendingStart);
+    const cloud = await window.ChaiGoLearningSync?.current();
+    const accountId = cloud?.accountId ?? null;
+    if (state.pendingStart.accountId !== accountId) {
+      if (state.pendingStart.accountId !== undefined) state.pendingStart.session_id = makeId();
+      state.pendingStart.accountId = accountId;
+    }
+    const storage = cloud?.tone ?? learningService;
+    const { accountId: _, ...round } = state.pendingStart;
+    const response = await storage.startSession(round);
     const levelId = state.pendingStart.level;
     const level = LEVEL_BY_ID.get(levelId);
     const questionById = new Map((QUESTIONS_BY_LEVEL[levelId] || []).map((question) => [question.id, question]));
     const questions = state.pendingStart.question_ids.map((questionId) => questionById.get(questionId));
-    if (questions.some((question) => !question)) throw new Error("題庫と Mock 場次の問題 ID が一致しません。");
+    if (questions.some((question) => !question)) throw new Error("ゲームの問題を確認できませんでした。");
     state.pendingStart = null;
     state.game = {
       sessionId: response.session.session_id,
+      storage,
       level: levelId,
       levelTitle: level.title,
       questions,
@@ -372,7 +375,6 @@ function chooseAnswer(value) {
   const question = game.questions[game.index];
   const attemptCount = game.attemptCounts[game.index] + 1;
   const answer = {
-    player_id: MOCK_PLAYER.player_id,
     session_id: game.sessionId,
     question_id: question.id,
     level: question.level,
@@ -414,12 +416,11 @@ async function persistCurrentAnswer() {
   elements["answer-save-status"].textContent = "保存中…";
   elements["answer-save-status"].className = "save-status";
   try {
-    const response = await saveAnswer(answer);
+    const response = await game.storage.saveAnswer(answer);
     game.answers[game.index] = { ...response.answer, saved: true };
     game.pendingAnswer = null;
     renderFinalFeedback(game.answers[game.index]);
-    // Mock Mode stores records in this browser's localStorage; no server request is made.
-    elements["answer-save-status"].textContent = "✓ 已儲存";
+    elements["answer-save-status"].textContent = "✓ 保存しました";
     elements["answer-save-status"].className = "save-status is-ready";
     elements["next-question"].disabled = false;
     renderScore();
@@ -481,8 +482,9 @@ async function persistCompletion() {
   elements["retry-complete"].hidden = true;
   elements["retry-complete"].disabled = true;
   try {
-    const response = await completeSession(game.sessionId);
+    const response = await game.storage.completeSession(game.sessionId);
     const summary = response.summary;
+    const reward = response.reward ?? await window.ChaiGoMissionProgress.stageRewardMessage("tone", summary);
     game.completeSaved = true;
     elements["result-score"].innerHTML = `${summary.score} <small>/ ${summary.total_questions}</small>`;
     elements["result-accuracy"].innerHTML = `${summary.accuracy}<small>%</small>`;
@@ -490,9 +492,7 @@ async function persistCompletion() {
     elements["retry-game"].disabled = false;
     elements["result-home"].disabled = false;
     elements["retry-complete"].hidden = true;
-    // Results use the browser-only Mock Mode adapter and are stored in localStorage, not on the server.
-    const points = window.ChaiGoMissionProgress.stagePoints(summary.score, summary.total_questions);
-    elements["complete-status"].textContent = `✓ 結果を保存しました${points ? ` · +${points} pt` : ""}`;
+    elements["complete-status"].textContent = ["✓ 結果を保存しました", reward].filter(Boolean).join("\n");
   } catch (error) {
     elements["complete-status"].textContent = `結果を保存できませんでした：${error.message}`;
     elements["retry-complete"].hidden = false;

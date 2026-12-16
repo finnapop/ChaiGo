@@ -99,7 +99,10 @@ function clearHistory() {
   }
 }
 
+let historyRequest = 0;
+
 async function loadHistory() {
+  const request = ++historyRequest;
   if (!toneGameData || !toneLearningService || !pinyinLearningService) {
     elements["records-message"].textContent = "学習記録のスクリプトを読み込めませんでした。ページを再読み込みしてください。";
     elements["records-message"].classList.add("is-error");
@@ -108,22 +111,21 @@ async function loadHistory() {
   elements["records-message"].textContent = "学習記録を読み込んでいます…";
   elements["records-message"].classList.remove("is-error");
   try {
-    const [toneStats, toneSessions, pinyinStats, pinyinSessions] = await Promise.all([
-      toneLearningService.getLearningStats(), toneLearningService.getSessionHistory(),
-      pinyinLearningService.getLearningStats(), pinyinLearningService.getSessionHistory(),
+    const cloud = await window.ChaiGoLearningSync?.current();
+    const histories = cloud ? [await cloud.history()] : await Promise.all([
+      toneLearningService.getSessionHistory(), pinyinLearningService.getSessionHistory(),
     ]);
-    const sessions = [...toneSessions, ...pinyinSessions].sort(
-      (left, right) => right.started_at.localeCompare(left.started_at),
-    );
+    if (request !== historyRequest) return;
+    const sessions = histories.flat().sort((left, right) => right.started_at.localeCompare(left.started_at));
     const completed = sessions.filter((session) => session.status === "completed");
     const totalQuestions = completed.reduce((sum, session) => sum + session.total_questions, 0);
     const correctCount = completed.reduce((sum, session) => sum + session.correct_count, 0);
     const accuracy = totalQuestions ? Math.round((correctCount / totalQuestions) * 100) : 0;
 
     elements["records-summary"].replaceChildren(
-      summaryCard("累計プレイ", `${toneStats.play_count + pinyinStats.play_count} 回`),
-      summaryCard("累計得点", `${toneStats.total_score + pinyinStats.total_score} 点`),
-      summaryCard("正解した問題", `${toneStats.correct_count + pinyinStats.correct_count} 題`),
+      summaryCard("累計プレイ", `${completed.length} 回`),
+      summaryCard("累計得点", `${completed.reduce((sum, session) => sum + session.score, 0)} 点`),
+      summaryCard("正解した問題", `${correctCount} 題`),
       summaryCard("全回答の正答率", `${accuracy}%`),
     );
 
@@ -154,8 +156,11 @@ async function loadHistory() {
     } else {
       elements["history-list"].replaceChildren(...sessions.map(renderSession));
     }
-    elements["records-message"].textContent = "このブラウザーに保存された声調ゲームとピンインゲームの記録です。";
+    elements["records-message"].textContent = cloud
+      ? "LINEアカウントに保存した学習記録です。ログイン前の記録は、保存したブラウザーでログアウトすると確認できます。"
+      : "このブラウザーに保存された声調ゲームとピンインゲームの記録です。";
   } catch (error) {
+    if (request !== historyRequest) return;
     clearHistory();
     elements["records-message"].textContent = `学習記録を読み込めませんでした：${error.message}`;
     elements["records-message"].classList.add("is-error");
@@ -163,4 +168,9 @@ async function loadHistory() {
 }
 
 elements["refresh-records"].addEventListener("click", loadHistory);
+window.addEventListener("chaigo:session-change", () => {
+  clearHistory();
+  loadHistory();
+});
+window.addEventListener("pageshow", (event) => { if (event.persisted) loadHistory(); });
 loadHistory();

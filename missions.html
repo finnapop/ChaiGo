@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="./line-login.css" />
     <script defer src="./navigation.js"></script>
     <script defer src="./mission-progress.js"></script>
+    <script defer src="./learning-sync.js"></script>
     <script defer src="./line-login.js"></script>
     <script defer src="./tonegame-data.js"></script>
     <script defer src="./pinyingame-data.js"></script>
@@ -24,7 +25,7 @@
     <script defer src="./badges.js"></script>
     <script defer src="./missions.js"></script>
   </head>
-  <body>
+  <body data-back-to-top>
     <header class="topbar">
       <div class="container topbar__inner">
         <a class="brand" href="./index.html" aria-label="チャイ語娘 ChaiGo! ホーム">
@@ -60,7 +61,7 @@
           <div>
             <p class="mission-date"><time id="mission-date"></time></p>
             <h1 id="mission-title">学習ミッション</h1>
-            <p>今日の1問に正解したら、スタンプを押そう！</p>
+            <p>1日1問！毎日コツコツ中国語。正解したらスタンプを押そう ♡</p>
           </div>
           <div class="panel mission-wallet">
             <span class="mission-icon" aria-hidden="true">⭐</span>
@@ -68,6 +69,7 @@
               <p>使えるポイント</p>
               <strong><span id="point-balance">—</span> <small>pt</small></strong>
               <p class="mission-muted">累計獲得 <span id="point-earned">—</span> pt</p>
+              <p class="mission-muted" id="game-points-today"></p>
             </div>
           </div>
         </div>
@@ -132,7 +134,7 @@
             <tbody id="point-rules"></tbody>
             <tbody id="mission-rewards"></tbody>
           </table>
-          <p class="mission-note">交換券はこのブラウザーに保存されます。チャットの時間延長やレッスンの予約は自動では行われません。</p>
+          <p id="game-limit-note" class="mission-note"></p>
           <p id="exchange-status" class="mission-feedback" role="status"></p>
         </section>
 
@@ -141,8 +143,11 @@
             <h2 id="shop-title">バッジショップ</h2>
             <span class="mission-chip">使えるポイント <span id="shop-balance">—</span> pt</span>
           </div>
-          <p class="badge-caption">一度交換したバッジは、いつでも無料で付け替えられます。 <a href="./mypage.html#badges">マイバッジを見る →</a></p>
-          <ul class="badge-grid" id="badge-list"></ul>
+          <p class="badge-caption">学習で貯めたポイントで、推しのバッジを集めよう！交換後はいつでも無料で付け替えられます。 <a href="./mypage.html#badges">マイバッジを見る →</a></p>
+          <h3 class="badge-group-title" id="partner-badges-title">チャイ語娘バッジ <span id="partner-badge-count"></span></h3>
+          <ul class="badge-grid partner-badges" id="partner-badge-list" aria-labelledby="partner-badges-title"></ul>
+          <h3 class="badge-group-title" id="other-badges-title">その他のバッジ</h3>
+          <ul class="badge-grid" id="badge-list" aria-labelledby="other-badges-title"></ul>
           <p class="badge-status" id="badge-status" role="status"></p>
         </section>
 

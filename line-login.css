@@ -63,7 +63,7 @@
   white-space: nowrap;
 }
 
-.player-badge {
+.player-badge, .partner-icon {
   display: inline-grid;
   place-items: center;
   flex: none;
@@ -71,7 +71,7 @@
   height: 1.55em;
   border: 2px solid var(--ink);
   border-radius: 50%;
-  background: center / 118% no-repeat;
+  background: center 20% / 132% auto no-repeat;
   font-size: 16px;
   line-height: 1;
 }

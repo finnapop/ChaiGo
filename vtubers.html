@@ -4,8 +4,8 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#fff7ef" />
-    <meta name="description" content="台湾華語を教えるVTuber、チャイ語娘（ChaiGo!）の紹介ページ。中国語のあいさつを聞いて、チャイ語娘とおしゃべりしよう。" />
-    <title>チャイ語娘のプロフィール｜ChaiGo!</title>
+    <meta name="description" content="チャイ語娘のメンバーのプロフィールを見て、一緒に中国語を練習するパートナーを選ぼう！" />
+    <title>パートナーを選ぼう！｜ChaiGo!</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700;800;900&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
@@ -15,9 +15,11 @@
     <link rel="stylesheet" href="./vtubers.css" />
     <script defer src="./navigation.js"></script>
     <script defer src="./mission-progress.js"></script>
+    <script defer src="./learning-sync.js"></script>
     <script defer src="./line-login.js"></script>
+    <script defer src="./vtubers.js"></script>
   </head>
-  <body>
+  <body data-back-to-top>
     <header class="topbar">
       <div class="container topbar__inner">
         <a class="brand" href="./index.html" aria-label="チャイ語娘 ChaiGo! ホーム">
@@ -49,28 +51,56 @@
     <main class="vtuber">
       <div class="container vtuber__inner">
         <div class="vtuber__heading">
-          <p class="vtuber__tag">台湾華語 VTuber</p>
-          <h1>チャイ語娘</h1>
-          <p class="vtuber__name" lang="en">ChaiGo!</p>
+          <p class="vtuber__tag">台湾華語 VTuber　チャイ語娘</p>
+          <h1 id="partnerTitle"><span>パートナー</span>を選ぼう！</h1>
+          <p id="partnerHint">一緒に中国語を練習するチャイ語娘を選んでね♡</p>
+          <div class="partner-picker">
+            <button class="partner-arrow" id="prevPartner" type="button" aria-label="前のパートナー" aria-controls="partners" hidden></button>
+            <div class="partners" id="partners" role="radiogroup" aria-labelledby="partnerTitle" aria-describedby="partnerHint"></div>
+            <button class="partner-arrow" id="nextPartner" type="button" aria-label="次のパートナー" aria-controls="partners" hidden></button>
+          </div>
+          <div class="partner-dots" id="partnerDots" aria-hidden="true" hidden></div>
+          <template id="partnerOption">
+            <label class="partner">
+              <input type="radio" name="partner" />
+              <span class="partner__card">
+                <img alt="" draggable="false" />
+                <span lang="zh-Hant"></span>
+              </span>
+            </label>
+          </template>
         </div>
         <div class="vtuber__portrait">
-          <img src="./popup_full.png" width="1104" height="1364" alt="笑顔で両手のハートを作るチャイ語娘" />
+          <img id="partnerPortrait" src="./img/partner-baobao.webp" alt="笑顔で両手のハートを作る寶寶" />
+          <div class="vtuber__name">
+            <h2 id="partnerName" lang="zh-Hant">寶寶</h2>
+            <span id="partnerReading">バオバオ</span>
+          </div>
         </div>
         <div class="vtuber__intro">
-          <p><span lang="zh-Hant">你好！</span> チャイ語娘です。<br />一緒に台湾華語でおしゃべりしよう。<br />まずはあいさつを聞いて、声に出してみてね！</p>
-          <button class="greeting" id="playGreeting" type="button" aria-label="大家好の発音を聞く">
-            <span class="greeting__play" aria-hidden="true">▶</span>
-            <span>
-              <strong lang="zh-Hant">大家好！</strong> <span lang="zh-Latn">Dàjiā hǎo!</span>
-              <small>みなさん、こんにちは！</small>
-            </span>
-          </button>
-          <audio id="greeting" preload="none" src="./ToneGame/audio/lv3/大家好.m4a"></audio>
-          <p class="greeting-error" role="status" id="greetingError"></p>
+          <section class="partner-profile" aria-labelledby="profileTitle" aria-live="polite" aria-atomic="true">
+            <h3 id="profileTitle">
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="24" height="24" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round">
+                <path d="M12 21C10 19 2 14 2 8a5.5 5.5 0 0 1 10-3 5.5 5.5 0 0 1 10 3c0 6-8 11-10 13Z" />
+              </svg>
+              <span id="profileHeading"></span>
+            </h3>
+            <p id="profileBio"></p>
+            <dl>
+              <dt>好きなもの</dt>
+              <dd id="profileFavorites"></dd>
+              <dt>特技</dt>
+              <dd id="profileTalent"></dd>
+            </dl>
+          </section>
           <div class="vtuber__links">
-            <a class="btn btn--dark" href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">チャット❤ <span aria-hidden="true">↗</span></a>
-            <a class="btn" href="https://lin.ee/6ZJv5Cn" target="_blank" rel="noopener noreferrer">LINEで友だち追加 <span aria-hidden="true">↗</span></a>
+            <a class="btn vtuber__chat" href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">チャイ語娘とチャット❤</a>
+            <a class="btn vtuber__booking" href="https://scheduler.zoom.us/22-terf3f/chaigo" target="_blank" rel="noopener noreferrer">レッスン予約</a>
           </div>
+          <a class="vtuber__badge-link" id="partnerBadge" href="./missions.html#badge-chaigo">
+            <span class="partner-icon" aria-hidden="true"></span>
+            <span id="partnerBadgeTitle">寶寶バッジを見る</span>
+          </a>
         </div>
       </div>
     </main>
@@ -81,18 +111,5 @@
         <p>台湾華語を楽しく学ぼう</p>
       </div>
     </footer>
-    <script>
-      const greeting = document.getElementById("greeting");
-      const greetingError = document.getElementById("greetingError");
-      document.getElementById("playGreeting").addEventListener("click", async () => {
-        greetingError.textContent = "";
-        greeting.currentTime = 0;
-        try {
-          await greeting.play();
-        } catch {
-          greetingError.textContent = "音声を再生できませんでした。もう一度お試しください。";
-        }
-      });
-    </script>
   </body>
 </html>

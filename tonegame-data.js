@@ -137,7 +137,7 @@ const ANSWER_OPTIONS_BY_LEVEL = Object.freeze({
   3: LV3_ANSWER_OPTIONS,
 });
 
-window.ChaiGoToneGameData = Object.freeze({
+const toneGameData = Object.freeze({
   TONE_OPTIONS,
   LV2_ANSWER_OPTIONS,
   LV3_ANSWER_OPTIONS,
@@ -152,4 +152,6 @@ window.ChaiGoToneGameData = Object.freeze({
   LEVELS,
   LV1_QUESTION_BY_ID,
 });
+if (typeof module === "object" && module.exports) module.exports = toneGameData;
+else window.ChaiGoToneGameData = toneGameData;
 })();

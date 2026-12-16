@@ -11,9 +11,7 @@ if (!learningService) {
   throw new Error("Pinyin learning service failed to load.");
 }
 
-const { startSession, saveAnswer, completeSession } = learningService;
-
-const { QUESTIONS_BY_LEVEL, formattedPinyin, checkPinyin } = window.ChaiGoPinyinGameData;
+const { QUESTIONS_BY_LEVEL, formattedPinyin, checkPinyin, questionId } = window.ChaiGoPinyinGameData;
 const LEVEL_TITLES = {
   1: "単漢字ピンイン",
   2: "二字語ピンイン",
@@ -80,10 +78,6 @@ function makeId() {
   bytes[8] = (bytes[8] & 0x3f) | 0x80;
   const hex = [...bytes].map((byte) => byte.toString(16).padStart(2, "0")).join("");
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
-
-function questionId(question) {
-  return `lv${question.level}-${question.pinyin}-${question.char}`;
 }
 
 function setPhase(phase) {
@@ -201,7 +195,9 @@ async function startGame() {
   state.recordingEnabled = true;
   state.completeSaved = false;
   try {
-    await startSession({
+    const cloud = await window.ChaiGoLearningSync?.current();
+    state.storage = cloud?.pinyin ?? learningService;
+    await state.storage.startSession({
       session_id: state.sessionId,
       level: state.level,
       question_ids: state.questions.map(questionId),
@@ -333,7 +329,7 @@ async function persistCurrentAnswer() {
   elements["answer-status"].textContent = "回答を学習記録に保存しています…";
   elements["answer-status"].className = "save-status";
   try {
-    await saveAnswer(answer);
+    await state.storage.saveAnswer(answer);
     state.pendingAnswer = null;
     elements["answer-status"].textContent = "✓ この回答を学習記録に保存しました。";
     elements["answer-status"].className = "save-status is-ready";
@@ -398,18 +394,23 @@ async function persistCompletion() {
   }
 
   state.isCompleting = true;
+  elements["retry-game"].disabled = true;
+  elements["result-home"].disabled = true;
   elements["retry-complete"].hidden = true;
   elements["result-save-status"].textContent = "ラウンド結果を学習記録に保存しています…";
   try {
-    const response = await completeSession(state.sessionId);
+    const response = await state.storage.completeSession(state.sessionId);
+    const reward = response.reward ?? await window.ChaiGoMissionProgress.stageRewardMessage("pinyin", response.summary);
     state.completeSaved = true;
-    const points = window.ChaiGoMissionProgress.stagePoints(response.summary.score, response.summary.total_questions);
-    elements["result-save-status"].textContent = `✓ 学習記録に保存しました · ピンインゲーム ${response.summary.play_count} 回目${points ? ` · +${points} pt` : ""}`;
+    const saved = `✓ 学習記録に保存しました · ピンインゲーム ${response.summary.play_count} 回目`;
+    elements["result-save-status"].textContent = [saved, reward].filter(Boolean).join("\n");
   } catch (error) {
     elements["result-save-status"].textContent = `回答は保存済みですが、ラウンド結果を確定できませんでした：${error.message}`;
     elements["retry-complete"].hidden = false;
   } finally {
     state.isCompleting = false;
+    elements["retry-game"].disabled = false;
+    elements["result-home"].disabled = false;
   }
 }
 

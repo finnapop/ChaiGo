@@ -113,10 +113,11 @@ function getRandomQuestions() {
 // ============================================================
 
 async function showLevelSelection(
-  replyToken
+  replyToken,
+  reply
 ) {
 
-  await replyToLine(
+  await reply(
     replyToken,
     [
       {
@@ -140,7 +141,7 @@ async function showLevelSelection(
 // 開始 LV1
 // ============================================================
 
-async function startLevel1(event) {
+async function startLevel1(event, { games, reply }) {
 
   const userId =
     event.source.userId;
@@ -169,7 +170,7 @@ async function startLevel1(event) {
     game.questions[0];
 
 
-  await replyToLine(
+  await reply(
     event.replyToken,
     [
       {
@@ -207,8 +208,11 @@ async function startLevel1(event) {
 
 export async function handleToneGame(
   event,
-  message
+  message,
+  context = { games, reply: replyToLine }
 ) {
+
+  const { games, reply } = context;
 
   const userId =
     event.source.userId;
@@ -226,7 +230,8 @@ export async function handleToneGame(
   ) {
 
     await showLevelSelection(
-      event.replyToken
+      event.replyToken,
+      reply
     );
 
     return true;
@@ -242,7 +247,7 @@ export async function handleToneGame(
     normalizedMessage === "level1"
   ) {
 
-    await startLevel1(event);
+    await startLevel1(event, context);
 
     return true;
   }
@@ -257,7 +262,7 @@ export async function handleToneGame(
     normalizedMessage === "level2"
   ) {
 
-    await replyToLine(
+    await reply(
       event.replyToken,
       [
         {
@@ -283,7 +288,7 @@ export async function handleToneGame(
     normalizedMessage === "level3"
   ) {
 
-    await replyToLine(
+    await reply(
       event.replyToken,
       [
         {
@@ -309,7 +314,7 @@ export async function handleToneGame(
     normalizedMessage === "level4"
   ) {
 
-    await replyToLine(
+    await reply(
       event.replyToken,
       [
         {
@@ -358,7 +363,7 @@ export async function handleToneGame(
     )
   ) {
 
-    await replyToLine(
+    await reply(
       event.replyToken,
       [
         {
@@ -428,6 +433,7 @@ export async function handleToneGame(
     }
 
 
+    const reward = context.stageReward?.(game) ?? "";
     games.delete(userId);
 
 
@@ -438,7 +444,7 @@ export async function handleToneGame(
           `正解は：${question.answer}声\n\n`;
 
 
-    await replyToLine(
+    await reply(
       event.replyToken,
       [
         {
@@ -450,6 +456,7 @@ export async function handleToneGame(
             `成績：${finalScore} / 3\n` +
             `正答率：${percentage}%\n\n` +
             resultMessage +
+            (reward ? `\n\n${reward}` : "") +
             "\n\n" +
             "もう一度挑戦する？\n" +
             "「LV1」と入力してね！💗"
@@ -481,7 +488,7 @@ export async function handleToneGame(
       : `❌ 不正解！\n正解は：${question.answer}声\n\n現在のスコア：${game.score} / ${currentQuestion}`;
 
 
-  await replyToLine(
+  await reply(
     event.replyToken,
     [
       {

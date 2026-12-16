@@ -2,8 +2,8 @@
 "use strict";
 
 const {
-  BADGES, readGameHistory, gameSources, progressChannel,
-  TIME_ZONE, TASKS, REWARDS, STAGE_POINTS, STREAK_BONUSES, shiftDay, checkinStreaks, updateProgress,
+  BADGES, loadProgress, gameSources, progressChannel,
+  TIME_ZONE, TASKS, REWARDS, STAGE_POINTS, DAILY_GAME_LIMIT, STREAK_BONUSES, shiftDay, checkinStreaks,
 } = window.ChaiGoMissionProgress;
 
 const element = (id) => document.getElementById(id);
@@ -17,6 +17,7 @@ const audioError = element("daily-audio-error");
 const rewardsList = element("mission-rewards");
 const exchangeDialog = element("exchange-dialog");
 const ticketNote = element("exchange-note").textContent;
+const browserStorageNote = element("storage-note").textContent;
 const badgeStatus = element("badge-status");
 const historyList = element("mission-history");
 const historyMore = element("history-more");
@@ -30,6 +31,8 @@ const pageSize = 8;
 let historyLimit = pageSize;
 let activities = [];
 let progress;
+let progressCloud;
+let sessionVersion = 0;
 let pendingAction = false;
 let queuedUpdate = Promise.resolve();
 let rolloverTimer;
@@ -55,10 +58,12 @@ function pointRow(group, title, points) {
   return { detail, amount };
 }
 
-pointRow(element("point-rules"), "学習ゲーム1ステージ（全3問正解）", STAGE_POINTS);
+pointRow(element("point-rules"), "学習ゲームの1ステージで全3問正解（ゲーム・レベルごとに1日1回）", STAGE_POINTS);
 for (const [days, points] of STREAK_BONUSES) {
   pointRow(element("point-rules"), `${days}日間連続チェックイン`, points);
 }
+element("game-limit-note").textContent =
+  `声調・ピンイン合計で1日${DAILY_GAME_LIMIT} ptまで。上限に達してもプレイできます。毎日0時（日本時間）にリセットされます。`;
 
 function confirmExchange(reward, isBadge = false) {
   exchange = { type: "redeem", id: reward.id, count: progress.tickets.get(reward.id) ?? 0 };
@@ -67,7 +72,9 @@ function confirmExchange(reward, isBadge = false) {
   element("exchange-detail").textContent = reward.title;
   element("exchange-note").textContent = isBadge
     ? "マイバッジに追加されます。交換後はいつでも無料で付け替えられます。"
-    : ticketNote;
+    : progressCloud
+      ? "LINEアカウントに交換券を1枚保存します。チャットの時間延長やレッスンの予約は自動では行われません。"
+      : ticketNote;
   element("exchange-confirm").textContent = `${reward.cost} ptで交換`;
   exchangeDialog.returnValue = "";
   exchangeDialog.showModal();
@@ -178,8 +185,10 @@ function renderControls() {
   checkIn.textContent = stamp ? "✓ チェックイン済み" : "今日のスタンプを押す";
   const stampStatus = element("stamp-status");
   if (stamp) {
-    stampStatus.textContent = stamp.streak && stamp.points
-      ? `${stamp.streak}日連続達成！ +${stamp.points} pt` : "今日のスタンプを押しました。";
+    stampStatus.textContent = "今日のミッションクリア！また明日ね♡";
+    if (stamp.streak && stamp.points) {
+      stampStatus.append(document.createElement("br"), `${stamp.streak}日連続達成！ +${stamp.points} pt`);
+    }
   } else if (correct) {
     stampStatus.textContent = "正解！ 今日のスタンプを押せます。";
   } else {
@@ -231,7 +240,8 @@ function historyTitle(entry) {
     const reward = REWARDS.find(({ id }) => id === entry.rewardId);
     return reward ? `${reward.title}の交換券を発行` : "バッジ交換（旧ルール）";
   }
-  return `${TASKS[entry.type].title} LV${entry.level} · ${entry.score} / ${entry.total} 点`;
+  const source = entry.source === "line" ? " · LINE" : "";
+  return `${TASKS[entry.type].title} LV${entry.level} · ${entry.score} / ${entry.total} 点${source}`;
 }
 
 function renderHistory() {
@@ -256,8 +266,11 @@ function renderHistory() {
 function renderProgress(games) {
   const { activities: ledger, today, earned, balance } = progress;
   element("daily-loading").hidden = !progress.temporary;
+  element("storage-note").hidden = Boolean(progress.temporary);
+  element("storage-note").textContent = progressCloud
+    ? "学習履歴、ポイント、バッジはLINEアカウントに保存されます。"
+    : browserStorageNote;
   if (progress.temporary) {
-    element("storage-note").hidden = true;
     element("daily-loading").textContent = "保存が許可されていないため、回答とポイントはページを再読み込みすると消えます。";
   }
   const date = element("mission-date");
@@ -267,6 +280,10 @@ function renderProgress(games) {
   element("rewards-balance").textContent = number.format(balance);
   element("shop-balance").textContent = number.format(balance);
   element("point-earned").textContent = number.format(earned);
+  const gamePoints = progress.stageTotals.get(today) ?? 0;
+  element("game-points-today").textContent = gamePoints >= DAILY_GAME_LIMIT
+    ? `今日のゲーム上限達成（${DAILY_GAME_LIMIT} pt）`
+    : `今日のゲーム ${gamePoints} / ${DAILY_GAME_LIMIT} pt`;
 
   if (dailyQuestion.dataset.day !== today) status.textContent = "";
   renderDailyQuestion(progress.daily);
@@ -297,6 +314,8 @@ function actionMessage(action, outcome) {
 }
 
 function refreshProgress(action) {
+  const version = sessionVersion;
+  const actionCloud = progressCloud;
   if (action) {
     if (!progress || pendingAction) return;
     pendingAction = true;
@@ -306,8 +325,14 @@ function refreshProgress(action) {
 
   queuedUpdate = queuedUpdate.then(async () => {
     try {
-      const { games, missingGames } = await readGameHistory();
-      progress = await updateProgress(games, action);
+      if (version !== sessionVersion) return;
+      const cloud = action ? actionCloud : await window.ChaiGoLearningSync?.current();
+      if (action) await window.ChaiGoLearningSync?.assertAccount(cloud?.accountId ?? null);
+      const result = await loadProgress(cloud, action);
+      if (version !== sessionVersion) return;
+      const { games, missingGames } = result;
+      progress = result.progress;
+      progressCloud = cloud;
       if (progress.changed) progressChannel?.postMessage(progress.outcome ?? "updated");
       renderProgress(games);
       errorMessage.hidden = missingGames.length === 0;
@@ -325,6 +350,7 @@ function refreshProgress(action) {
       else if (!status.dataset.ready) status.textContent = "";
       status.dataset.ready = "true";
     } catch {
+      if (version !== sessionVersion) return;
       progress = undefined;
       status.textContent = "";
       element("daily-loading").textContent = "問題を読み込めませんでした。ページを再読み込みしてください。";
@@ -340,6 +366,27 @@ function refreshProgress(action) {
     }
   });
 }
+
+window.addEventListener("chaigo:session-change", () => {
+  sessionVersion++;
+  progress = undefined;
+  progressCloud = undefined;
+  pendingAction = false;
+  activities = [];
+  renderControls();
+  renderHistory();
+  if (exchangeDialog.open) exchangeDialog.close("");
+  delete dailyQuestion.dataset.day;
+  dailyQuestion.hidden = true;
+  element("daily-loading").hidden = false;
+  element("daily-loading").textContent = "今日の問題を読み込んでいます…";
+  for (const id of ["point-balance", "rewards-balance", "shop-balance", "point-earned", "current-streak",
+    "longest-streak", "game-points-today", "mission-status", "badge-status", "exchange-status", "storage-note"]) {
+    element(id).textContent = "";
+  }
+  element("streak-week").replaceChildren();
+  refreshProgress();
+});
 
 element("daily-play").addEventListener("click", async () => {
   audioError.hidden = true;

@@ -1,6 +1,8 @@
 import { createHash, randomBytes } from "node:crypto";
 import { neon } from "@neondatabase/serverless";
-import { LV1_QUESTION_BY_ID } from "../tonegame-data.js";
+import toneGameData from "../tonegame-data.js";
+
+const { LV1_QUESTION_BY_ID } = toneGameData;
 
 const COOKIE_NAME = "chaigo_player";
 const COOKIE_MAX_AGE = 60 * 60 * 24 * 365 * 2;
