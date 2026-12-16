@@ -205,8 +205,8 @@ img { display: block; max-width: 100%; }
 .answer-button--two .answer-button__digit { background: var(--pink); }
 .answer-button--three .answer-button__digit { background: var(--mint); }
 .answer-button--four .answer-button__digit { background: var(--blue); }
-.answer-button.is-correct { background: #cbffe9; outline: 3px solid #168454; outline-offset: 1px; }
-.answer-button.is-wrong { background: #ffe2df; outline: 3px solid #c03b3b; outline-offset: 1px; }
+.answer-button.is-correct { background: #cbffe9; }
+.answer-button.is-wrong { background: #ffd1df; }
 .feedback { margin-top: 15px; padding: 11px 13px; border: 2px solid var(--ink); border-radius: 13px; font-weight: 800; }
 .feedback.is-correct { background: #cbffe9; }
 .feedback.is-wrong { background: #ffe2df; }

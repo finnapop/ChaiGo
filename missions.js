@@ -7,6 +7,7 @@ const {
 } = window.ChaiGoMissionProgress;
 
 const element = (id) => document.getElementById(id);
+const missionClearMessage = "今日のミッションクリア！また明日ね♡";
 const checkIn = element("check-in");
 const dailyQuestion = element("daily-question");
 const pinyinForm = element("daily-pinyin");
@@ -167,13 +168,7 @@ function renderDailyQuestion(daily) {
     return;
   }
   if (question.word) element("daily-character").textContent = question.word;
-  const answer = isPinyin
-    ? window.ChaiGoPinyinGameData.formattedPinyin(question)
-    : toneLabel(options.find(({ value }) => value === question.answer));
-  result.textContent = `正解！ 答えは「${answer}」です。`;
-  if (!progress.activities.has(`checkin:${day}`)) {
-    result.textContent += "「連続チェックイン」でスタンプを押そう。";
-  }
+  result.textContent = missionClearMessage;
 }
 
 function renderControls() {
@@ -185,7 +180,7 @@ function renderControls() {
   checkIn.textContent = stamp ? "✓ チェックイン済み" : "今日のスタンプを押す";
   const stampStatus = element("stamp-status");
   if (stamp) {
-    stampStatus.textContent = "今日のミッションクリア！また明日ね♡";
+    stampStatus.textContent = missionClearMessage;
     if (stamp.streak && stamp.points) {
       stampStatus.append(document.createElement("br"), `${stamp.streak}日連続達成！ +${stamp.points} pt`);
     }

@@ -74,23 +74,20 @@ function selectedLevelId() {
 function explainCorrectAnswer(question) {
   const options = ANSWER_OPTIONS_BY_LEVEL[question.level] || TONE_OPTIONS;
   const option = options.find((entry) => entry.value === Number(question.answer));
-  if (!option) return "目前無法顯示這題的正確答案。";
+  if (!option) return "この問題の正解を表示できません。";
 
   if (question.level >= 2 && question.word && Array.isArray(option.tones)) {
-    const toneDescriptions = {
-      1: "第一聲（平聲）",
-      2: "第二聲（上揚）",
-      3: "第三聲（先降後升）",
-      4: "第四聲（下降）",
-    };
     const characters = Array.from(question.word);
     const explanation = characters
-      .map((character, index) => `${character}是${toneDescriptions[option.tones[index]]}`)
-      .join("，");
-    return `「${question.word}」：${explanation}，聲調組合為 ${option.tones.join("–")}。`;
+      .map((character, index) => {
+        const tone = option.tones[index];
+        return `「${character}」は第${tone}声（${TONE_OPTIONS[tone - 1].hint}）`;
+      })
+      .join("、");
+    return `「${question.word}」の声調は ${option.tones.join("–")} です。${explanation}です。`;
   }
 
-  return `正確答案是${option.label}（${option.contour}）。`;
+  return `正解は第${option.value}声（${option.arrow} ${option.hint}）です。`;
 }
 
 function updateStartGameLabel(levelId = selectedLevelId()) {
@@ -335,7 +332,7 @@ function renderRetryFeedback(selectedAnswer) {
   feedback.hidden = false;
   feedback.classList.remove("is-correct");
   feedback.classList.add("is-wrong");
-  feedback.textContent = "答錯了，可以再聽一次後作答。";
+  feedback.textContent = "おしい！音声をもう一度聞いて、選び直してみよう。";
   elements["show-answer-explanation"].hidden = true;
   elements["answer-explanation"].hidden = true;
   elements["answer-grid"].querySelectorAll("button").forEach((button) => {
@@ -353,7 +350,7 @@ function renderFinalFeedback(answer) {
   feedback.classList.toggle("is-wrong", !answer.is_correct);
   feedback.textContent = answer.is_correct
     ? "🎉 正解！いい耳です！"
-    : "答錯了，已無法再次作答。可以選擇查看正確答案說明。";
+    : "残念！この問題はここまで。正解と解説を見てみよう。";
   elements["show-answer-explanation"].hidden = answer.is_correct;
   elements["answer-explanation"].hidden = true;
   elements["answer-explanation"].textContent = "";
