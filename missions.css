@@ -144,7 +144,7 @@
 #daily-help { grid-column: 1 / -1; margin: 0; }
 #daily-tones .answer-button { min-height: 64px; padding-block: 8px; }
 #daily-result { margin: 16px 0 0; overflow-wrap: anywhere; font-size: 14px; }
-#daily-result.is-wrong { background: var(--soft-pink); }
+#daily-question:has(+ .is-wrong:not([hidden])) #daily-input { background: var(--soft-pink); }
 #check-in { width: 100%; margin-top: 18px; font-size: 15px; border-radius: 999px; }
 #check-in:enabled, #exchange-confirm { background: var(--yellow); }
 #check-in:disabled { background: #f5f5f5; color: #626262; }

@@ -5,7 +5,7 @@
 .pinyin-guide__examples span { display: grid; gap: 2px; padding: 9px 11px; border: 2px solid var(--ink); border-radius: 11px; background: #fff; }
 .pinyin-guide__examples b { font-size: 20px; }
 .pinyin-guide__examples small { font-size: 10px; font-weight: 700; opacity: .72; }
-.pinyin-question { display: grid; min-height: 150px; place-items: center; align-content: center; gap: 3px; margin-top: 14px; border: 2px dashed var(--ink); border-radius: 18px; background: #fff9fc; text-align: center; }
+.pinyin-question { display: grid; min-height: 150px; place-items: center; align-content: center; gap: 3px; margin-top: 14px; border: 2px dashed var(--ink); border-radius: 18px; background: var(--soft-pink); text-align: center; }
 .pinyin-question p { margin: 0; font-size: 12px; font-weight: 700; opacity: .7; }
 .pinyin-question strong { font-size: clamp(64px, 8vw, 88px); line-height: 1.15; }
 .pinyin-question strong.is-phrase { font-size: clamp(42px, 6vw, 64px); }
@@ -20,8 +20,7 @@
 .pinyin-hint-row .audio-button { min-height: 42px; padding: 6px 12px; font-size: 12px; }
 .pinyin-hint-row .audio-button:disabled { box-shadow: none; }
 .pinyin-feedback { margin-top: 12px; font-size: 13px; }
-.pinyin-feedback.is-correct { background: #cbffe9; }
-.pinyin-feedback.is-wrong { background: #ffe2df; }
+#game-content:has(.pinyin-feedback.is-wrong:not([hidden])) #pinyin-input { background: var(--soft-pink); }
 .pinyin-next-row { display: flex; min-height: 54px; align-items: center; justify-content: space-between; gap: 12px; margin-top: 7px; }
 .pinyin-save-status { display: grid; min-width: 0; gap: 2px; }
 .pinyin-next-row .save-status { max-width: 36ch; }

@@ -185,7 +185,7 @@ img { display: block; max-width: 100%; }
 .question-counter small { font-size: 15px; opacity: .6; }
 .progress-track { height: 13px; margin: 19px 0 18px; overflow: hidden; border: 2px solid var(--ink); border-radius: 999px; background: #fff; }
 .progress-track span { display: block; width: 0; height: 100%; background: var(--pink); transition: width 180ms ease; }
-.audio-box { position: relative; display: grid; min-height: 195px; place-items: center; align-content: center; overflow: hidden; padding: 18px; border: 2px dashed var(--ink); border-radius: 18px; background: #fff9fc; text-align: center; }
+.audio-box { position: relative; display: grid; min-height: 195px; place-items: center; align-content: center; overflow: hidden; padding: 18px; border: 2px dashed var(--ink); border-radius: 18px; background: var(--soft-pink); text-align: center; }
 .audio-orbit { display: grid; width: 54px; height: 54px; margin-bottom: 5px; place-items: center; border: 2px solid var(--ink); border-radius: 50%; background: var(--pink); font-size: 27px; font-weight: 900; }
 .audio-box > p { margin: 3px 0 12px; font-size: 12px; font-weight: 700; opacity: .7; }
 .audio-button { display: inline-flex; min-height: 47px; align-items: center; gap: 10px; padding: 9px 17px; border: 2px solid var(--ink); border-radius: 999px; background: var(--yellow); box-shadow: 3px 3px 0 var(--ink); font-weight: 900; cursor: pointer; }
@@ -206,10 +206,10 @@ img { display: block; max-width: 100%; }
 .answer-button--three .answer-button__digit { background: var(--mint); }
 .answer-button--four .answer-button__digit { background: var(--blue); }
 .answer-button.is-correct { background: #cbffe9; }
-.answer-button.is-wrong { background: #ffd1df; }
+.answer-button.is-wrong { background: var(--soft-pink); }
 .feedback { margin-top: 15px; padding: 11px 13px; border: 2px solid var(--ink); border-radius: 13px; font-weight: 800; }
 .feedback.is-correct { background: #cbffe9; }
-.feedback.is-wrong { background: #ffe2df; }
+.feedback.is-wrong { background: var(--soft-pink); }
 .answer-explanation-toggle { margin-top: 10px; }
 .answer-explanation { margin: 9px 0 0; padding: 10px 12px; border-radius: 11px; background: var(--cream); font-size: 13px; font-weight: 700; line-height: 1.6; }
 .answer-save-row { display: flex; min-height: 58px; align-items: center; justify-content: space-between; gap: 12px; margin-top: 13px; }
