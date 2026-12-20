@@ -62,7 +62,7 @@ function checkAudio(messages, level) {
   const { originalContentUrl, duration } = audio[0];
   const url = new URL(originalContentUrl);
   assert.equal(url.protocol, "https:");
-  assert.match(originalContentUrl, /^[\x21-\x7E]+\.m4a$/);
+  assert.match(originalContentUrl, level === 1 ? /^[\x21-\x7E]+\.mp3$/ : /^[\x21-\x7E]+\.m4a$/);
   const question = tone.QUESTIONS_BY_LEVEL[level].find((q) => q.audioUrl === "." + decodeURIComponent(url.pathname));
   assert.ok(question, originalContentUrl);
   assert.ok(Number.isInteger(duration) && duration > 0);
@@ -113,20 +113,45 @@ for (const level of [2, 3]) {
     assert.equal(current(), undefined);
     assert.match(messages[0].text, new RegExp(`LV${level} チャレンジ完了`));
   });
+}
 
-  test(`LINE pinyin LV${level} plays one matching hint after a mistake and accepts marked or numbered answers`, async () => {
+for (const level of [1, 2, 3]) {
+  test(`LINE pinyin LV${level} includes audio with every question and preserves both attempts`, async () => {
     const { handlePinyinGame } = await import("../api/pinyingame.js");
     const { send, scores, current } = lineRound(handlePinyinGame);
-    await send(`level${level}`);
+    let messages = await send(`level${level}`);
     for (let i = 0; i < 3; i++) {
       const word = current().questions[i];
-      assert.equal((await send("音声")).some((m) => m.type === "audio"), false);
-      await send("wrong");
-      assert.equal(checkAudio(await send("音声"), level).word, word.char);
-      assert.equal((await send("音声")).some((m) => m.type === "audio"), false);
-      await send(i % 2 ? word.pinyin : word.pinyinMarked);
+      const expected = pinyin.QUESTIONS_BY_LEVEL[level].find((q) => q.char === word.char);
+      assert.equal(checkAudio(messages, level).audioUrl, expected.audio);
+      assert.ok(messages.at(-3).text.includes(`【${word.char}】`));
+      assert.equal(messages.at(-2).type, "audio");
+      assert.doesNotMatch(messages.at(-1).text, /ヒント|間違えた後/);
+      assert.equal(current().attempts, 0);
+      if (i !== 0) {
+        const retry = await send("wrong");
+        assert.doesNotMatch(retry[0].text, /「音声」|ヒント/);
+        assert.equal(current().questionIndex, i);
+        assert.equal(current().attempts, 1);
+      }
+      const answers = [word.pinyin, "wrong", pinyin.formattedPinyin(word)];
+      messages = await send(answers[i]);
     }
-    assert.deepEqual(scores, [[level, 3]]);
+    assert.deepEqual(scores, [[level, 2]]);
     assert.equal(current(), undefined);
+    assert.equal(messages.some((m) => m.type === "audio"), false);
   });
 }
+
+test("LINE pinyin replay is optional and never consumes an attempt", async () => {
+  const { handlePinyinGame } = await import("../api/pinyingame.js");
+  const { send, current } = lineRound(handlePinyinGame);
+  const first = await send("LV2");
+  const audio = first.find((m) => m.type === "audio");
+  assert.deepEqual(await send("音聲"), [audio]);
+  assert.equal(current().attempts, 0);
+  await send("wrong");
+  assert.deepEqual(await send("音声"), [audio]);
+  assert.equal(current().attempts, 1);
+  assert.equal(current().questionIndex, 0);
+});

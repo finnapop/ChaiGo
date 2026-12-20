@@ -281,8 +281,8 @@ function showQuestion() {
     : isPhrasePatternLevel
       ? "各文字の声調順を選んでください"
       : "声調を選んでください");
-  // Shuffle once per question. The displayed key stays fixed through retries.
-  const answerOptions = shuffle(answerOptionsFor(question));
+  // LV1 keys match the tone numbers. Shuffle LV2 and LV3 once per question.
+  const answerOptions = game.level === 1 ? TONE_OPTIONS : shuffle(answerOptionsFor(question));
   elements["answer-grid"].querySelectorAll("button[data-key]").forEach((button, index) => {
     const option = answerOptions[index];
     button.dataset.answer = String(option.value);
