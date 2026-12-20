@@ -21,12 +21,13 @@ import { handleSTT } from "./chat_stt.js";
 import { handleTTS } from "./chat_tts.js";
 import { uploadTTS } from "./chat_tts_blob.js";
 import { prepareLineAudio } from "./chat_audio.js";
+import { safeErrorCode } from "./_chat-errors.js";
 import { readLineWebhook, replyToLine } from "./_line-webhook.js";
 import { selectedLineMode, syncLineGameEvent } from "./_line-learning.js";
 
 const userModes = new Map();
 
-async function createVoiceReply(event) {
+async function createVoiceReply(event, rvcDeadline) {
   const text = await handleSTT(event);
   const MAX_INPUT_LENGTH = 100;
   if (text.length > MAX_INPUT_LENGTH) {
@@ -38,8 +39,10 @@ async function createVoiceReply(event) {
 
   const reply = await handleChat(event, text);
   const ttsAudio = await handleTTS(reply);
-  const { buffer, duration } = await prepareLineAudio(ttsAudio);
-  const originalContentUrl = await uploadTTS(buffer);
+  const audio = await prepareLineAudio(ttsAudio, rvcDeadline);
+  const originalContentUrl = await uploadTTS(audio);
+  const { source, format, duration, reason } = audio;
+  console.info("[Voice Chat] Audio uploaded", { source, format, duration, ...(reason && { reason }) });
   return { type: "audio", originalContentUrl, duration };
 }
 
@@ -53,6 +56,8 @@ export default async function handler(req, res) {
 
   try {
 
+    // All events share the webhook receipt time. Leave room for Blob and LINE.
+    const rvcDeadline = performance.now() + 50000;
     const secret = process.env.LINE_CHANNEL_SECRET;
     const webhook = await readLineWebhook(req, secret);
     if (webhook.status) return res.status(webhook.status).end();
@@ -118,9 +123,9 @@ export default async function handler(req, res) {
 
         let voiceReply;
         try {
-          voiceReply = await createVoiceReply(event);
+          voiceReply = await createVoiceReply(event, rvcDeadline);
         } catch (error) {
-          console.error("Voice Chat Error:", error);
+          console.error("[Voice Chat] Reply preparation failed", safeErrorCode(error));
           voiceReply = {
             type: "text",
             text: "ごめんね💦 音声の返信をうまく作れなかったみたい…"
@@ -310,10 +315,7 @@ export default async function handler(req, res) {
 
         } catch (error) {
 
-          console.error(
-            "Chat Error:",
-            error
-          );
+          console.error("[Chat] Reply failed", safeErrorCode(error));
 
           await replyToLine(
             event.replyToken,
@@ -355,10 +357,7 @@ export default async function handler(req, res) {
 
   } catch (error) {
 
-    console.error(
-      "Webhook error:",
-      error
-    );
+    console.error("[Webhook] Request failed", safeErrorCode(error));
 
     return res
       .status(500)

@@ -1,3 +1,4 @@
+import { checkResponse } from "./_chat-errors.js";
 import { createHmac, timingSafeEqual } from "node:crypto";
 
 export async function readLineWebhook(req, secret) {
@@ -51,21 +52,7 @@ export async function replyToLine(
       }
     );
 
-  if (!response.ok) {
-
-    const errorText =
-      await response.text();
-
-    console.error(
-      "LINE Reply API Error:",
-      response.status,
-      errorText
-    );
-
-    throw new Error(
-      `LINE Reply API failed: ${response.status}`
-    );
-  }
+  checkResponse(response, "LINE_REPLY");
 
   return response.json();
 }

@@ -1,27 +1,90 @@
-# LINE AI Chat 語音回覆部署
+# LINE AI Chat 語音回覆
 
-## 先恢復 OpenAI 語音
+## 目前的回覆方式
 
-1. 在 Vercel 開啟 ChaiGo 專案的 **Settings → Environment Variables**。選擇 **Production**，將 `RVC_ENABLED` 設成 `false`。未設定時也是關閉。即使 `RVC_API_URL` 留有舊的 Tunnel 網址，程式也會完全略過 RVC。若使用 Preview，請另外確認該環境的值。
-2. 保留既有的 `LINE_CHANNEL_SECRET`、`LINE_CHANNEL_ACCESS_TOKEN`、`OPENAI_API_KEY`、`DIFY_API_KEY`。確認已連接可公開讀取的 [Vercel Blob](https://vercel.com/docs/vercel-blob/using-blob-sdk)，且函式能取得 `BLOB_READ_WRITE_TOKEN`。LINE 必須能直接下載音檔，請勿公開分享音檔網址或將金鑰提交到 Git。
-3. 將本次更新的 `api/webhook.js`、`api/chat_audio.js`、`api/chat_rvc.js`、`api/chat_tts_blob.js`、`api/package.json` 和 `api/package-lock.json` 一起部署到正式環境。若已連接 Git，將新版合併至正式部署分支，確認 Vercel 的 Production 部署對應該版本。若新版已上線才修改環境變數，請重新部署新版。[Vercel 環境變數只套用到新的部署](https://vercel.com/docs/environment-variables/managing-environment-variables)。
-4. 沿用原本的 `/api/webhook`。不需要重開 Cloudflare Tunnel、調整 Dify、修改本機 RVC 或安裝 FFmpeg。
+`RVC_ENABLED` 未設定或為 `false` 時，LINE 直接使用 OpenAI TTS。只有小寫的 `true` 才會嘗試轉換。保留原本的 LINE、STT、OpenAI、Dify 與公開 [Vercel Blob](https://vercel.com/docs/vercel-blob/using-blob-sdk) 設定即可。
 
-## 上線驗收
+| 來源 | Blob 副檔名 | Content-Type | LINE 時長 |
+| --- | --- | --- | --- |
+| OpenAI TTS 或 RVC 失敗 | `.mp3` | `audio/mpeg` | 依解碼取樣數及取樣率計算 |
+| 草莓 RVC | `.m4a` | `audio/mp4` | 依 FFmpeg 產生的 M4A 播放時長計算 |
 
-- 在 LINE 點「AI聊天」或輸入 `チャット START！`，傳一則文字確認能收到文字回覆，再傳一段短語音。確認只收到一則語音，能播放到結尾，顯示時長與內容相符。
-- 在 Vercel Logs 搜尋 `[Voice Chat]`。關閉 RVC 時應看到 `Using OpenAI TTS MP3` 與毫秒數，不應看到 RVC 連線錯誤。若仍有舊 Tunnel 的 DNS 錯誤，請檢查正式網域所指向的部署版本及 Production 的變數。
-- 音檔使用公開 HTTPS、`.mp3` 與 `audio/mpeg`。程式解碼最終 MP3，按取樣數和取樣率計算 `duration` 毫秒。詳見 [LINE Audio Message 規格](https://developers.line.biz/en/reference/messaging-api/#audio-message)。
+程式保留成功轉換的 AAC 原檔，使用公開 HTTPS 網址和毫秒時長送出一則 [LINE Audio Message](https://developers.line.biz/en/reference/messaging-api/#audio-message)。請勿公開分享音檔網址。
 
-## 日後啟用 RVC
+## 在 Mac 啟動草莓 API
 
-將 `RVC_API_URL` 設為有效的 RVC 服務根網址，省略 `/convert`。將 `RVC_ENABLED` 設為小寫的 `true` 並重新部署。程式會向 `/convert` 傳送原始 MP3，收到支援的 WAV 後轉成 MP3，也可接收 MP3。成功時會記錄 `Using RVC MP3`。
+API 位於 Mac 上的 RVC WebUI 專案，與 Vercel 的 LINE Bot 分開執行。此機已建立 `~/.config/chaigo/rvc-api-key`，權限為 `600`。若另有設定 `RVC_API_KEY`，程式會優先使用該環境變數。請勿將金鑰放進有 Git 追蹤的 RVC `.env`、網址、前端或聊天訊息。
 
-若網址缺漏、DNS 或連線出錯、HTTP 失敗、音訊無效，或下載與轉檔超過 5 秒，程式會記錄 `RVC failed, using original TTS`，並沿用同一份 OpenAI 音檔。要停用時，把 `RVC_ENABLED` 改回 `false` 並重新部署即可。
+```sh
+cd ~/Desktop/RVC-WebUI-MacOS
+.venv/bin/python api_chai.py
+```
 
-## 本機測試
+等候出現 `Uvicorn running on http://127.0.0.1:8000`。使用單一 worker，勿開啟 reload 或多個 workers。啟動日誌應顯示 `女声-草莓.pth`、`女声-草莓.index` 和向量數。成功轉換時會記錄 `index_used`、`pitch=+5`、`f0=rmvpe` 和處理秒數。
 
-在專案根目錄執行以下指令。測試會模擬 LINE、OpenAI、Dify、RVC 和 Blob 的網路請求，不會傳送真實訊息。
+草莓設定使用 `assets/weights/女声-草莓.pth`、`assets/indices/女声-草莓.index`，Pitch +5、RMVPE、Index rate 1.0、RMS mix 1.0、Filter radius 3、Resample 0、Protect 0.33。先設定 OMP、OpenBLAS 及 Accelerate 各使用一條執行緒，再載入推論函式庫。FFmpeg 輸出 AAC，目標位元率 128 kbps。
+
+## 本機驗證
+
+另開終端機。未帶金鑰的 POST 應回傳 401。健康檢查只提供服務狀態。
+
+```sh
+curl -fsS http://127.0.0.1:8000/
+curl -sS -o /dev/null -w 'HTTP %{http_code}\n' -X POST http://127.0.0.1:8000/convert
+```
+
+下列指令以專案內的短 MP3 測試。也可以將 `input` 改成自己的原始 TTS MP3。透過標準輸入傳遞金鑰，避免把值寫入 curl 的命令列參數。
+
+```sh
+input="$HOME/Documents/GitHub/ChaiGo/ToneGame/audio/lv1/ma_01.mp3"
+output="$(mktemp -d)/strawberry.m4a"
+printf 'X-API-Key: %s\n' "$(cat "$HOME/.config/chaigo/rvc-api-key")" |
+  curl -fsS -D - -H @- -F "audio=@${input};type=audio/mpeg" \
+    http://127.0.0.1:8000/convert -o "$output" &&
+  ffprobe -v error -show_entries stream=codec_name,sample_rate,bit_rate,duration "$output" &&
+  afplay "$output"
+```
+
+預期為 HTTP 200、`Content-Type: audio/mp4`、AAC。FFmpeg 實際平均位元率會隨內容略有變動。首次轉換會載入 HuBERT 和 RMVPE，建議先做一次本機測試再用 LINE 試聽。金鑰錯誤為 401，無效音檔為 400，檔案超過 8 MiB 或音訊超過 120 秒為 413，忙碌為 503。每次只處理一件轉換。
+
+## 使用固定的 Cloudflare Tunnel
+
+1. 使用已加入 Cloudflare 的網域，在 [Cloudflare 建立具名 Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/get-started/create-remote-tunnel/)，依儀表板指示在 Mac 連接 `cloudflared`。
+2. 建立 Published application route，將自己的固定主機名，例如 `rvc.example.com`，指向 `http://127.0.0.1:8000`。僅公開 API，勿將 WebUI 一併公開。確認 HTTPS 網址的 `/convert` 未帶金鑰時回傳 401，帶正確金鑰時可取得 M4A。測試前請確認網域是自己管理的固定網址。
+3. 要在重啟後自動恢復，需安排 `cloudflared` 與 RVC API 各自啟動。可依 Tunnel 管理方式設定 [macOS 的 cloudflared 服務](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/as-a-service/macos/)，並用登入使用者的 LaunchAgent 啟動 RVC。記得讓服務的 PATH 包含 `/opt/homebrew/bin`，才能找到 FFmpeg。Mac 睡眠、關機或斷線時，LINE 會使用原始 TTS。
+4. 可另外在 Cloudflare 對 `/convert` 設定速率限制。若加上 [Cloudflare Access 服務權杖](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)，需另外在 LINE 伺服器加入對應的 Access 請求標頭。目前程式使用自訂的 `X-API-Key`。
+
+## 部署至 Vercel
+
+LINE Bot 會在伺服器端讀取 `process.env.RVC_API_URL`。本機 RVC 的設定不會自動同步到 Vercel。請在 ChaiGo 專案的 **Settings → Environment Variables → Production** 設定下列變數。若使用 Preview，請另外確認該環境的設定。
+
+| 變數 | 值 |
+| --- | --- |
+| `RVC_ENABLED` | 設為 `true` 才開啟。未設定時直接用 TTS |
+| `RVC_API_URL` | 自己管理的 HTTPS 服務根網址，例如 `https://rvc.example.com`。程式會自動加上 `/convert`，也接受已含該路徑的網址 |
+| `RVC_API_KEY` | 與 Mac 相同的金鑰。使用敏感變數，僅透過請求標頭 `X-API-Key` 傳送 |
+| `RVC_TIMEOUT_MS` | 選填，預設 20000，最高 30000 毫秒 |
+
+1. 請一併部署更新的 `api/` 程式和相依套件清單，包含新增的 `api/_chat-errors.js`。沿用原本的 `/api/webhook`。先保留 `RVC_ENABLED=false`，直到 Mac 與 Tunnel 測試成功。
+2. 在 Mac 執行 `pbcopy < ~/.config/chaigo/rvc-api-key`，直接貼入 Vercel 的 `RVC_API_KEY`。若 Mac 是使用自訂環境變數啟動，請改用該值。確認貼上後可執行 `pbcopy < /dev/null` 清空剪貼簿。
+3. 確認網址正確，設定 `RVC_ENABLED=true`，再[重新部署以套用環境變數](https://vercel.com/docs/environment-variables/managing-environment-variables)。在 LINE 點「AI聊天」或輸入 `チャット START！`，傳一段短語音，並在 Vercel Logs 搜尋 `[Voice Chat] Audio uploaded`。
+4. 要停用 RVC 時，將 `RVC_ENABLED` 改回 `false` 並重新部署。收到 webhook 後，RVC 最多使用前 50 秒內剩餘的時間，保留時間給 Blob 和 [LINE 回覆](https://developers.line.biz/en/reference/messaging-api/#send-reply-message)。
+
+## 辨識實際上傳的音檔
+
+日誌會記錄來源 `source`、格式 `format` 和毫秒數 `duration`，不記錄金鑰、音檔網址、對話或上游錯誤原文。每次只產生一次 TTS，最終只送出一則 LINE 回覆。
+
+| source | 上傳內容 | 判讀 |
+| --- | --- | --- |
+| `rvc` | M4A | 草莓 API 成功，保留 AAC 原檔 |
+| `fallback` | 原始 MP3 | 已啟用 RVC，因錯誤或時間不足而改用 TTS |
+| `tts` | 原始 MP3 | 未啟用 RVC，不發送轉換請求 |
+
+若為 `fallback`，另看 `reason`。例如 `ENOTFOUND` 表示無法解析網域，`RVC_HTTP_401` 代表金鑰驗證失敗，`RVC_HTTP_503` 可能是服務忙碌，`RVC_TIMEOUT` 代表請求逾時，`RVC_TIME_BUDGET` 表示前面處理已耗盡可用的轉換時間。錯誤頁、空檔、舊版 WAV 或無效 M4A 都會使用原始 MP3。若 OpenAI 未提供有效 MP3 或 Blob 上傳失敗，則沿用文字錯誤回覆。
+
+## LINE Bot 自動測試
+
+在 ChaiGo 專案根目錄執行。測試模擬外部 API，不會傳送真實訊息。
 
 ```sh
 npm ci --prefix api

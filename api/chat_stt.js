@@ -1,3 +1,4 @@
+import { checkResponse } from "./_chat-errors.js";
 // ============================================================
 // chat_stt.js
 // 華語娘 LINE Chat - Speech to Text
@@ -35,21 +36,7 @@ export async function handleSTT(event) {
     );
 
 
-  if (!audioResponse.ok) {
-
-    const errorText =
-      await audioResponse.text();
-
-    console.error(
-      "LINE Audio API Error:",
-      audioResponse.status,
-      errorText
-    );
-
-    throw new Error(
-      `LINE Audio API failed: ${audioResponse.status}`
-    );
-  }
+  checkResponse(audioResponse, "LINE_CONTENT");
 
 
   // ==========================================================
@@ -117,21 +104,7 @@ export async function handleSTT(event) {
   // ⑤ OpenAI API 錯誤
   // ==========================================================
 
-  if (!sttResponse.ok) {
-
-    const errorText =
-      await sttResponse.text();
-
-    console.error(
-      "OpenAI STT Error:",
-      sttResponse.status,
-      errorText
-    );
-
-    throw new Error(
-      `OpenAI STT failed: ${sttResponse.status}`
-    );
-  }
+  checkResponse(sttResponse, "STT");
 
 
   // ==========================================================
@@ -141,11 +114,6 @@ export async function handleSTT(event) {
   const data =
     await sttResponse.json();
 
-
-  console.log(
-    "STT result:",
-    data
-  );
 
 
   // ==========================================================

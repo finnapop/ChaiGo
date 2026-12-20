@@ -1,3 +1,4 @@
+import { checkResponse } from "./_chat-errors.js";
 // ============================================================
 // chat.js
 // 華語娘 AI Chat
@@ -38,21 +39,7 @@ export async function handleChat(event, message) {
   // Dify API 錯誤
   // ==========================================================
 
-  if (!response.ok) {
-
-    const errorText =
-      await response.text();
-
-    console.error(
-      "Dify API Error:",
-      response.status,
-      errorText
-    );
-
-    throw new Error(
-      `Dify API failed: ${response.status}`
-    );
-  }
+  checkResponse(response, "DIFY");
 
 
   // ==========================================================
@@ -61,11 +48,6 @@ export async function handleChat(event, message) {
 
   const data =
     await response.json();
-
-  console.log(
-    "Dify response:",
-    data
-  );
 
 
   // ==========================================================
