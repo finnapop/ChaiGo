@@ -12,7 +12,7 @@ if (!gameData || !learningService) {
   throw new Error("Tone game data or learning service failed to load.");
 }
 
-const { TONE_OPTIONS, LEVELS, QUESTIONS_BY_LEVEL, ANSWER_OPTIONS_BY_LEVEL } = gameData;
+const { TONE_OPTIONS, LEVELS, QUESTIONS_BY_LEVEL, answerOptionsFor, shuffle } = gameData;
 const LEVEL_BY_ID = new Map(LEVELS.map((level) => [level.id, level]));
 
 const elements = Object.fromEntries(
@@ -56,24 +56,12 @@ function makeId() {
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
 }
 
-function shuffle(items) {
-  const result = [...items];
-  for (let index = result.length - 1; index > 0; index -= 1) {
-    const random = globalThis.crypto?.getRandomValues
-      ? globalThis.crypto.getRandomValues(new Uint32Array(1))[0] / 0x100000000
-      : Math.random();
-    const swapIndex = Math.floor(random * (index + 1));
-    [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
-  }
-  return result;
-}
-
 function selectedLevelId() {
   return Number(document.querySelector(".level-card.is-selected")?.dataset.level || 1);
 }
 
 function explainCorrectAnswer(question) {
-  const options = ANSWER_OPTIONS_BY_LEVEL[question.level] || TONE_OPTIONS;
+  const options = answerOptionsFor(question);
   const option = options.find((entry) => entry.value === Number(question.answer));
   if (!option) return ui.t("この問題の正解を表示できません。");
 
@@ -293,10 +281,11 @@ function showQuestion() {
     : isPhrasePatternLevel
       ? "各文字の声調順を選んでください"
       : "声調を選んでください");
-  const answerOptions = ANSWER_OPTIONS_BY_LEVEL[game.level] || TONE_OPTIONS;
-  elements["answer-grid"].querySelectorAll("button[data-answer]").forEach((button) => {
-    const option = answerOptions.find((entry) => entry.value === Number(button.dataset.answer));
-    if (!option) return;
+  // Shuffle once per question. The displayed key stays fixed through retries.
+  const answerOptions = shuffle(answerOptionsFor(question));
+  elements["answer-grid"].querySelectorAll("button[data-key]").forEach((button, index) => {
+    const option = answerOptions[index];
+    button.dataset.answer = String(option.value);
     ui.text(button.querySelector("strong"), game.level === 1
       ? `${option.label} ${option.arrow}`
       : option.label);
@@ -380,6 +369,7 @@ function chooseAnswer(value) {
     audio_id: question.audioId,
     correct_answer: question.answer,
     selected_answer: Number(value),
+    selected_pattern: question.options?.find((option) => option.value === Number(value))?.label,
     is_correct: Number(value) === question.answer,
     answered_at: new Date().toISOString(),
     response_time_ms: Math.max(0, Math.round(performance.now() - state.questionStartedAt)),
@@ -544,10 +534,10 @@ elements["result-home"].addEventListener("click", returnToReady);
 document.addEventListener("keydown", (event) => {
   if (state.view !== "setup" || state.phase !== "playing" || !/^[1-4]$/.test(event.key)) return;
   if (event.target instanceof HTMLElement && (event.target.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName))) return;
-  const button = elements["answer-grid"].querySelector(`[data-answer="${event.key}"]`);
+  const button = elements["answer-grid"].querySelector(`[data-key="${event.key}"]`);
   if (button && !button.disabled) {
     event.preventDefault();
-    chooseAnswer(Number(event.key));
+    button.click();
   }
 });
 

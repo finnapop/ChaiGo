@@ -99,7 +99,9 @@ function renderSession(session) {
         answer.correct_pinyin || "—", answer.attempts, answer.hint_used ? ui.t("・音声ヒント使用") : "");
     } else {
       prompt.append(`${answer.question_id} · ${answer.audio_id}`);
-      detail = () => ui.t("選択 {0} · 正解 {1}", toneLabel(answer.selected_answer, answer.level), toneLabel(answer.correct_answer, answer.level));
+      detail = () => ui.t("選択 {0} · 正解 {1}",
+        answer.selected_pattern ?? toneLabel(answer.selected_answer, answer.level),
+        toneLabel(answer.correct_answer, answer.level));
     }
     ui.text(response, () => `${answer.is_correct ? "○" : "×"} ${detail()} · ${answer.response_time_ms} ms · ${prettyDate(answer.answered_at)}`);
     item.append(prompt, response);

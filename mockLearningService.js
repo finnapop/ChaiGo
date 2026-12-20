@@ -113,6 +113,7 @@ async function saveAnswer({
   audio_id,
   correct_answer,
   selected_answer,
+  selected_pattern,
   response_time_ms,
   answered_at,
 }) {
@@ -142,6 +143,7 @@ async function saveAnswer({
     audio_id,
     correct_answer: correct,
     selected_answer: selected,
+    selected_pattern,
     is_correct: selected === correct,
     answered_at: answered_at || new Date().toISOString(),
     response_time_ms: Math.max(0, Math.round(Number(response_time_ms) || 0)),

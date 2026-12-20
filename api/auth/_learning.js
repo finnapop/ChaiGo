@@ -159,9 +159,11 @@ function gradeAnswer(body, session, now) {
     response_time_ms: Number.isSafeInteger(response_time_ms) && response_time_ms >= 0 ? response_time_ms : 0,
   };
   if (game === "tone") {
-    requireInput(tone.ANSWER_OPTIONS_BY_LEVEL[session.level].some(({ value }) => value === body.selected_answer));
+    const selected = tone.answerOptionsFor(question).find(({ value }) => value === body.selected_answer);
+    requireInput(selected);
     return {
       ...answer, audio_id: question.audioId, correct_answer: question.answer,
+      selected_pattern: question.options ? selected.label : undefined,
       selected_answer: body.selected_answer, is_correct: body.selected_answer === question.answer,
     };
   }

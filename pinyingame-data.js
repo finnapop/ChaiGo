@@ -16,10 +16,10 @@ const QUESTIONS = [
 ];
 
 const LV2_QUESTIONS = [
-  { level: 2, char: "開心", pinyin: "kai1xin1", pinyinMarked: "kāixīn", audio: "./ToneGame/audio/lv2/開心.wav" },
-  { level: 2, char: "天氣", pinyin: "tian1qi4", pinyinMarked: "tiānqì", audio: "./ToneGame/audio/lv2/天氣.wav" },
-  { level: 2, char: "草莓", pinyin: "cao3mei2", pinyinMarked: "cǎoméi", audio: "./ToneGame/audio/lv2/草莓.wav" },
-  { level: 2, char: "可愛", pinyin: "ke3ai4", pinyinMarked: "kě'ài", audio: "./ToneGame/audio/lv2/可愛.wav" },
+  { level: 2, char: "開心", pinyin: "kai1xin1", pinyinMarked: "kāixīn", audio: "./ToneGame/audio/lv2/開心.m4a" },
+  { level: 2, char: "天氣", pinyin: "tian1qi4", pinyinMarked: "tiānqì", audio: "./ToneGame/audio/lv2/天氣.m4a" },
+  { level: 2, char: "草莓", pinyin: "cao3mei2", pinyinMarked: "cǎoméi", audio: "./ToneGame/audio/lv2/草莓.m4a" },
+  { level: 2, char: "可愛", pinyin: "ke3ai4", pinyinMarked: "kě'ài", audio: "./ToneGame/audio/lv2/可愛.m4a" },
 ];
 
 const LV3_QUESTIONS = [

@@ -16,78 +16,63 @@ const LV2_ANSWER_OPTIONS = [
   { value: 4, label: "第三聲＋第四聲", contour: "3–4", tones: [3, 4] },
 ];
 
-const LV3_ANSWER_OPTIONS = [
-  { value: 1, label: "4–4–1–4", contour: "逐字聲調", tones: [4, 4, 1, 4] },
-  { value: 2, label: "2–1–4–4–3", contour: "逐字聲調", tones: [2, 1, 4, 4, 3] },
-  { value: 3, label: "4–1–3", contour: "逐字聲調", tones: [4, 1, 3] },
-  { value: 4, label: "2–1–3–4", contour: "逐字聲調", tones: [2, 1, 3, 4] },
-];
-
 const QUESTIONS_PER_ROUND = 3;
 const LV2_QUESTIONS_PER_ROUND = 3;
 const LV3_QUESTIONS_PER_ROUND = 3;
 
-// Answer keys are transcribed from the explicit audio/answer pairs in
-// api/tonegame.js (the existing LINE game), rather than inferred from filenames.
+// Durations match the published audio files, in milliseconds for LINE.
 const lv1AnswerKey = [
-  { syllable: "ma", filename: "ma_01.mp3", answer: 1 },
-  { syllable: "ma", filename: "ma_02.mp3", answer: 2 },
-  { syllable: "ma", filename: "ma_03.mp3", answer: 3 },
-  { syllable: "ma", filename: "ma_04.mp3", answer: 4 },
-  { syllable: "ba", filename: "ba_01.mp3", answer: 1 },
-  { syllable: "ba", filename: "ba_02.mp3", answer: 2 },
-  { syllable: "ba", filename: "ba_03.mp3", answer: 3 },
-  { syllable: "ba", filename: "ba_04.mp3", answer: 4 },
-  { syllable: "qi", filename: "qi_01.mp3", answer: 1 },
-  { syllable: "qi", filename: "qi_02.mp3", answer: 2 },
-  { syllable: "qi", filename: "qi_03.mp3", answer: 3 },
-  { syllable: "qi", filename: "qi_04.mp3", answer: 4 },
+  { syllable: "ma", filename: "ma_01.mp3", answer: 1, durationMs: 1380 },
+  { syllable: "ma", filename: "ma_02.mp3", answer: 2, durationMs: 1920 },
+  { syllable: "ma", filename: "ma_03.mp3", answer: 3, durationMs: 1060 },
+  { syllable: "ma", filename: "ma_04.mp3", answer: 4, durationMs: 1100 },
+  { syllable: "ba", filename: "ba_01.mp3", answer: 1, durationMs: 1520 },
+  { syllable: "ba", filename: "ba_02.mp3", answer: 2, durationMs: 1260 },
+  { syllable: "ba", filename: "ba_03.mp3", answer: 3, durationMs: 1120 },
+  { syllable: "ba", filename: "ba_04.mp3", answer: 4, durationMs: 1240 },
+  { syllable: "qi", filename: "qi_01.mp3", answer: 1, durationMs: 3080 },
+  { syllable: "qi", filename: "qi_02.mp3", answer: 2, durationMs: 2760 },
+  { syllable: "qi", filename: "qi_03.mp3", answer: 3, durationMs: 2480 },
+  { syllable: "qi", filename: "qi_04.mp3", answer: 4, durationMs: 3060 },
 ];
 
-const LV1_QUESTIONS = lv1AnswerKey.map(({ syllable, filename, answer }) => ({
+const LV1_QUESTIONS = lv1AnswerKey.map(({ syllable, filename, answer, durationMs }) => ({
   id: `lv1-${syllable}-${answer}`,
   level: 1,
   audioId: `lv1/${filename}`,
   audioUrl: `./ToneGame/audio/lv1/${filename}`,
   answer,
-  durationMs: 1500,
+  durationMs,
 }));
 
-// LV2 answer choices describe both tones in each two-character word.
-const lv2AnswerKey = [
-  { word: "開心", filename: "開心.wav", answer: 1 }, // 1–1
-  { word: "天氣", filename: "天氣.wav", answer: 2 }, // 1–4
-  { word: "草莓", filename: "草莓.wav", answer: 3 }, // 3–2
-  { word: "可愛", filename: "可愛.wav", answer: 4 }, // 3–4
-];
+const LV2_QUESTIONS = [
+  { word: "開心", answer: 1, durationMs: 1900 },
+  { word: "天氣", answer: 2, durationMs: 2000 },
+  { word: "草莓", answer: 3, durationMs: 1600 },
+  { word: "可愛", answer: 4, durationMs: 1840 },
+].map((question) => wordQuestion(2, question));
 
-const LV2_QUESTIONS = lv2AnswerKey.map(({ word, filename, answer }) => ({
-  id: `lv2-${word}`,
-  level: 2,
-  word,
-  audioId: `lv2/${filename}`,
-  audioUrl: `./ToneGame/audio/lv2/${filename}`,
-  answer,
-  durationMs: 2000,
+// Keep the answer IDs stable for saved rounds. Each phrase has its own
+// distractors so every choice has one tone per spoken syllable.
+const LV3_QUESTIONS = [
+  { word: "便利商店", answer: 1, durationMs: 2700, patterns: ["4414", "2414", "4424", "2424"] },
+  { word: "明天會下雨", answer: 2, durationMs: 3020, patterns: ["21442", "21443", "21343", "21342"] },
+  { word: "大家好", answer: 3, durationMs: 2200, patterns: ["213", "423", "413", "223"] },
+  { word: "台灣很熱", answer: 4, durationMs: 2680, patterns: ["2144", "3134", "3144", "2134"] },
+].map(({ patterns, ...question }) => ({
+  ...wordQuestion(3, question),
+  options: patterns.map((pattern, index) => ({
+    value: index + 1, label: [...pattern].join("–"), contour: "逐字聲調", tones: Array.from(pattern, Number),
+  })),
 }));
 
-// LV3 uses each phrase's standard Taiwanese Mandarin lexical tone sequence.
-const lv3AnswerKey = [
-  { word: "便利商店", filename: "便利商店.m4a", answer: 1 }, // biàn-lì-shāng-diàn: 4–4–1–4
-  { word: "明天會下雨", filename: "明天會下雨.m4a", answer: 2 }, // míng-tiān-huì-xià-yǔ: 2–1–4–4–3
-  { word: "大家好", filename: "大家好.m4a", answer: 3 }, // dà-jiā-hǎo: 4–1–3
-  { word: "台灣很熱", filename: "台灣很熱.m4a", answer: 4 }, // tái-wān-hěn-rè: 2–1–3–4
-];
+function wordQuestion(level, { word, answer, durationMs }) {
+  const audioId = `lv${level}/${word}.m4a`;
+  return { id: `lv${level}-${word}`, level, word, audioId, audioUrl: `./ToneGame/audio/${audioId}`, answer, durationMs };
+}
 
-const LV3_QUESTIONS = lv3AnswerKey.map(({ word, filename, answer }) => ({
-  id: `lv3-${word}`,
-  level: 3,
-  word,
-  audioId: `lv3/${filename}`,
-  audioUrl: `./ToneGame/audio/lv3/${filename}`,
-  answer,
-  durationMs: 3000,
-}));
+// Older records used one shared list of the four correct patterns.
+const LV3_ANSWER_OPTIONS = LV3_QUESTIONS.map(({ options, answer }) => options[answer - 1]);
 
 const LEVELS = [
   {
@@ -137,7 +122,25 @@ const ANSWER_OPTIONS_BY_LEVEL = Object.freeze({
   3: LV3_ANSWER_OPTIONS,
 });
 
+function answerOptionsFor(question) {
+  return question.options ?? ANSWER_OPTIONS_BY_LEVEL[question.level];
+}
+
+function shuffle(items) {
+  const result = [...items];
+  for (let index = result.length - 1; index > 0; index -= 1) {
+    const random = globalThis.crypto?.getRandomValues
+      ? globalThis.crypto.getRandomValues(new Uint32Array(1))[0] / 0x100000000
+      : Math.random();
+    const swapIndex = Math.floor(random * (index + 1));
+    [result[index], result[swapIndex]] = [result[swapIndex], result[index]];
+  }
+  return result;
+}
+
 const toneGameData = Object.freeze({
+  answerOptionsFor,
+  shuffle,
   TONE_OPTIONS,
   LV2_ANSWER_OPTIONS,
   LV3_ANSWER_OPTIONS,
