@@ -154,24 +154,7 @@ img { display: block; max-width: 100%; }
 .inline-result .result-actions { gap: 9px; margin-top: 13px; }
 .inline-result .result-actions .btn { min-height: 42px; padding: 8px 11px; border-radius: 12px; font-size: 12px; }
 .inline-result .retry-link { margin-top: 10px; }
-.answer-save-row { align-items: center; }
-.answer-save-row > div { min-width: 0; }
-.answer-save-row .save-status { max-width: 33ch; overflow-wrap: anywhere; }
-.answer-save-row .retry-link { padding: 0; }
-.answer-save-row .btn { flex: 0 0 auto; }
 .inline-result .btn:disabled { cursor: not-allowed; }
-
-/* Dock the companion by the footer so it can't cover the result or replay buttons. */
-@media (min-width: 901px) and (max-width: 1620px) {
-  body[data-game-state="result"] { position: relative; }
-  body[data-game-state="result"] .floating-vtuber {
-    position: absolute;
-    bottom: 8px;
-  }
-  body[data-game-state="result"] .floating-vtuber__bubble { min-height: 56px; padding: 7px 12px; font-size: 13px; }
-  body[data-game-state="result"] .floating-vtuber__character { height: 64px; }
-  body[data-game-state="result"] .footer__inner { padding-right: 240px; }
-}
 
 .game-container, .records-container { max-width: 1030px; }
 .game-topline { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 17px; }
@@ -210,9 +193,15 @@ img { display: block; max-width: 100%; }
 .feedback { margin-top: 15px; padding: 11px 13px; border: 2px solid var(--ink); border-radius: 13px; font-weight: 800; }
 .feedback.is-correct { background: #cbffe9; }
 .feedback.is-wrong { background: var(--soft-pink); }
+.inline-game .feedback.is-wrong { background: var(--lavender); border-color: #000; }
 .answer-explanation-toggle { margin-top: 10px; }
 .answer-explanation { margin: 9px 0 0; padding: 10px 12px; border-radius: 11px; background: var(--cream); font-size: 13px; font-weight: 700; line-height: 1.6; }
-.answer-save-row { display: flex; min-height: 58px; align-items: center; justify-content: space-between; gap: 12px; margin-top: 13px; }
+.answer-save-row { display: flex; align-items: center; gap: 12px; min-height: 58px; margin-top: 13px; }
+.answer-save-row > div { min-width: 0; }
+.answer-save-row .save-status { max-width: 33ch; overflow-wrap: anywhere; }
+.answer-save-row .retry-link { padding: 0; }
+.answer-save-row .btn { flex: none; }
+.answer-save-row #next-question { margin-inline-start: auto; }
 .save-status { margin: 0; font-size: 12px; font-weight: 700; }
 .save-status.is-error { color: #8f1e30; }
 .save-status.is-ready { color: #13553f; }
@@ -278,6 +267,18 @@ img { display: block; max-width: 100%; }
 .footer__inner p { margin: 0; font-size: 12px; font-weight: 700; opacity: .75; }
 .footer-brand img { width: auto; max-width: 155px; height: 38px; object-fit: contain; }
 
+@media (min-width: 901px) {
+  body[data-game-state] .floating-vtuber__bubble-wrap { width: 230px; }
+  body[data-game-state] .floating-vtuber__bubble { min-height: 70px; }
+}
+
+/* Keep greetings legible when the floating bubble crosses a panel border. */
+@media (max-width: 1620px) {
+  body[data-game-state] .floating-vtuber__bubble {
+    --fvt-pink: rgb(255 241 250 / 94%);
+  }
+}
+
 @media (max-width: 900px) {
   .hero { background: #ffb3f1; }
   .setup-grid { grid-template-columns: 1fr; width: 100vw; margin-inline: calc(50% - 50vw); }
@@ -310,6 +311,7 @@ img { display: block; max-width: 100%; }
   .inline-game__heading .session-chip { padding: 6px 9px; font-size: 11px; text-align: center; }
   .answer-save-row { align-items: flex-end; }
   .answer-save-row .save-status { max-width: 34ch; font-size: 10px; }
+  .answer-save-row .btn { padding-inline: 10px; font-size: 12px; }
   .inline-result .result-actions .btn { width: 100%; }
   .game-layout { grid-template-columns: 1fr; }
   .score-rail { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -322,8 +324,6 @@ img { display: block; max-width: 100%; }
   .answer-button__digit { width: 32px; height: 32px; flex-basis: 32px; }
   .answer-button strong { font-size: 13px; }
   .answer-button small { font-size: 10px; }
-  .answer-save-row { align-items: flex-end; }
-  .answer-save-row .btn { padding-inline: 10px; font-size: 12px; }
   .save-status { max-width: 38%; font-size: 10px; }
   .result-stats, .records-summary { gap: 8px; }
   .records-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }

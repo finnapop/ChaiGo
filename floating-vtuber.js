@@ -1,4 +1,5 @@
 (() => {
+  const ui = window.ChaiGoI18n;
   const greetings = [
     "你好！我是華語娘 ♡",
     "好久不見，好想你！",
@@ -16,7 +17,7 @@
 
   const root = document.createElement("aside");
   root.className = "floating-vtuber";
-  root.setAttribute("aria-label", "華語娘常駐陪伴視窗");
+  ui.attr(root, "aria-label", "華語娘常駐陪伴視窗");
   root.dataset.interacting = "false";
 
   const bubbleWrap = document.createElement("div");
@@ -27,23 +28,23 @@
   bubbleLink.href = "https://chaigo-aituber-kit.vercel.app/";
   bubbleLink.target = "_blank";
   bubbleLink.rel = "noopener noreferrer";
-  bubbleLink.setAttribute("aria-label", "前往 AI Chat，另開視窗");
+  ui.attr(bubbleLink, "aria-label", "前往 AI Chat，另開視窗");
 
   const message = document.createElement("span");
   message.className = "floating-vtuber__message";
-  message.textContent = greetings[greetingIndex];
+  ui.text(message, greetings[greetingIndex]);
   bubbleLink.append(message);
 
   const closeButton = document.createElement("button");
   closeButton.className = "floating-vtuber__close";
   closeButton.type = "button";
-  closeButton.setAttribute("aria-label", "暫時隱藏陪伴視窗");
+  ui.attr(closeButton, "aria-label", "暫時隱藏陪伴視窗");
   closeButton.textContent = "×";
 
   const characterButton = document.createElement("button");
   characterButton.className = "floating-vtuber__character";
   characterButton.type = "button";
-  characterButton.setAttribute("aria-label", "切換下一句問候");
+  ui.attr(characterButton, "aria-label", "切換下一句問候");
 
   const characterImage = document.createElement("img");
   characterImage.src = "./popup.png";
@@ -55,6 +56,37 @@
   bubbleWrap.append(bubbleLink, closeButton);
   root.append(bubbleWrap, characterButton);
   document.body.append(root);
+
+  const gameHome = document.querySelector(".game-home");
+  const obstacles = gameHome
+    ? gameHome.querySelectorAll("#start-game, .guide-panel")
+    : document.querySelectorAll(".footer__inner p");
+  let offsetY = 0;
+  function avoidOverlap() {
+    const boxes = [characterButton, bubbleWrap, closeButton].map((node) => node.getBoundingClientRect());
+    // Always measure at the resting position so a small adjustment won't oscillate.
+    let nextOffset = 0;
+    for (const obstacle of obstacles) {
+      const rect = obstacle.getBoundingClientRect();
+      if (!rect.height || rect.top >= window.innerHeight) continue;
+      const covered = boxes.some((box) => box.left < rect.right && box.right > rect.left &&
+        box.top - offsetY < rect.bottom + 8 && box.bottom - offsetY > rect.top - 8);
+      if (!covered) continue;
+      // Games have at least 12px of bottom clearance above the safe area.
+      nextOffset = gameHome ? 10 : Math.floor(rect.top - 8 - (boxes[0].bottom - offsetY));
+      break;
+    }
+    if (nextOffset === offsetY) return;
+    offsetY = nextOffset;
+    root.style.transform = offsetY ? `translateY(${offsetY}px)` : "";
+  }
+
+  const layoutObserver = new ResizeObserver(avoidOverlap);
+  if (obstacles.length) {
+    for (const node of [document.body, root, ...obstacles]) layoutObserver.observe(node);
+    window.addEventListener("scroll", avoidOverlap, { passive: true });
+    window.addEventListener("resize", avoidOverlap);
+  }
 
   const isTextEntry = (element) => element instanceof HTMLElement && Boolean(
     element.matches("input, textarea, select, [contenteditable='true'], [role='textbox']"),
@@ -84,12 +116,12 @@
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     window.clearTimeout(fadeTimer);
     if (reducedMotion) {
-      message.textContent = text;
+      ui.text(message, text);
       message.classList.remove("is-changing");
     } else {
       message.classList.add("is-changing");
       fadeTimer = window.setTimeout(() => {
-        message.textContent = text;
+        ui.text(message, text);
         message.classList.remove("is-changing");
       }, 180);
     }
@@ -142,6 +174,9 @@
 
   closeButton.addEventListener("click", () => {
     isHidden = true;
+    layoutObserver.disconnect();
+    window.removeEventListener("scroll", avoidOverlap);
+    window.removeEventListener("resize", avoidOverlap);
     clearRotation();
     window.clearTimeout(interactionTimer);
     window.clearTimeout(fadeTimer);

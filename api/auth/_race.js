@@ -1,5 +1,6 @@
 import { randomBytes } from "node:crypto";
 import missions from "../../mission-progress.js";
+import race from "../../race-engine.js";
 
 const partners = missions.BADGES.filter((badge) => badge.partnerId).map((badge) => badge.partnerId);
 const roomMissing = "ルームが見つかりません。番号と有効期限を確認してください。";
@@ -17,24 +18,37 @@ export function isRaceAction(action) {
   return !["create", "join"].includes(action.type) || partners.includes(action.partnerId);
 }
 
-// Only share the runner, points and lane. The first remaining member hosts the room.
+// Only the viewer sees their own badge details. The first remaining member hosts.
 function view(code, members, userId, startsAt) {
   return {
     code,
-    runners: members.map(({ partnerId, points, userId: id }) => ({ partnerId, points, mine: id === userId })),
+    runners: members.map(({ partnerId, points, theme, badgeId, bonus, userId: id }) => ({
+      partnerId, points, theme, mine: id === userId, ...(id === userId && { badgeId, bonus }),
+    })),
     startIn: startsAt == null ? null : Number(startsAt) - Date.now(),
   };
 }
 
-async function entrant(sql, userId, partnerId) {
+async function entrant(sql, userId, partnerId, theme) {
   const [account] = await sql`SELECT activities FROM chaigo_learning_accounts WHERE line_user_id = ${userId}`;
-  const { earned } = missions.applyProgress(account?.activities ?? [], [], null, () => {}, false, {});
+  const activities = account?.activities ?? [];
+  if (theme) return { userId, partnerId, ...race.score(race.profile(activities), theme) };
+  // A room already open during rollout keeps its original rules until expiry.
+  const { earned } = missions.applyProgress(activities, [], null, () => {}, false, {});
   return { userId, partnerId, points: earned };
 }
 
 export async function raceRoom(sql, userId, { type, code, partnerId }) {
   if (type === "create") {
-    const members = [await entrant(sql, userId, partnerId)];
+    // Rotate per host, even across devices. Store the theme with each member so
+    // the room keeps the same rules when the original host leaves.
+    const [host] = await sql`
+      INSERT INTO chaigo_learning_accounts (line_user_id, hosted_races) VALUES (${userId}, 1)
+      ON CONFLICT (line_user_id) DO UPDATE SET hosted_races = chaigo_learning_accounts.hosted_races + 1
+      RETURNING hosted_races, activities
+    `;
+    const theme = race.themes[(Number(host.hosted_races) - 1) % race.themes.length];
+    const members = [{ userId, partnerId, ...race.score(race.profile(host.activities), theme) }];
     await sql`DELETE FROM chaigo_race_rooms WHERE expires_at <= now()`;
     for (let i = 0; i < 3; i++) {
       code = randomBytes(4).toString("hex").toUpperCase();
@@ -65,7 +79,7 @@ export async function raceRoom(sql, userId, { type, code, partnerId }) {
       if (startsAt != null) throw new RaceError("このレースはすでに始まっています。");
       if (members.length >= 5) throw new RaceError("このルームは満員です。");
       const available = partners.filter((id) => !members.some((member) => member.partnerId === id));
-      members.push(await entrant(sql, userId, available.includes(partnerId) ? partnerId : available[0]));
+      members.push(await entrant(sql, userId, available.includes(partnerId) ? partnerId : available[0], members[0].theme));
     } else if (type === "leave") {
       members.splice(index, 1);
       if (!members.length) {

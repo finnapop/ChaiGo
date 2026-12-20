@@ -143,10 +143,29 @@
 #daily-pinyin button { background: var(--mint); padding-inline: 18px; font-size: 15px; }
 #daily-help { grid-column: 1 / -1; margin: 0; }
 #daily-tones .answer-button { min-height: 64px; padding-block: 8px; }
+#daily-grammar { display: flex; flex-direction: column; flex: 1; }
+#daily-sentence {
+  display: grid;
+  align-items: center;
+  flex: 1;
+  margin: 0;
+  padding: 14px;
+  border-radius: 13px;
+  background: var(--cream);
+  font-size: 18px;
+  font-weight: 800;
+}
+#daily-grammar #submit-answer { margin-top: 12px; font-size: 15px; }
+#daily-question:has(#daily-grammar:not([hidden])) + .feedback.is-wrong {
+  white-space: pre-line;
+  background: var(--lavender);
+  border-color: #000;
+}
 #daily-result { margin: 16px 0 0; overflow-wrap: anywhere; font-size: 14px; }
 #daily-question:has(+ .is-wrong:not([hidden])) #daily-input { background: var(--soft-pink); }
 #check-in { width: 100%; margin-top: 18px; font-size: 15px; border-radius: 999px; }
-#check-in:enabled, #exchange-confirm { background: var(--yellow); }
+#check-in:enabled { background: var(--pink); }
+#exchange-confirm { background: var(--yellow); }
 #check-in:disabled { background: #f5f5f5; color: #626262; }
 #check-in.is-stamped { background: #cbffe9; color: var(--ink); }
 #stamp-status { text-align: center; font-weight: 700; margin-top: 9px; }

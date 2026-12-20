@@ -1,10 +1,11 @@
+const ui = window.ChaiGoI18n;
 const gameData = window.ChaiGoToneGameData;
 const learningService = window.ChaiGoMockLearningService;
 if (!gameData || !learningService) {
   const status = document.getElementById("record-status");
   if (status) {
     status.hidden = false;
-    status.textContent = "ゲームのスクリプトを読み込めませんでした。ページを再読み込みしてください。";
+    ui.text(status, "ゲームのスクリプトを読み込めませんでした。ページを再読み込みしてください。");
   }
   const startButton = document.getElementById("start-game");
   if (startButton) startButton.disabled = true;
@@ -74,25 +75,25 @@ function selectedLevelId() {
 function explainCorrectAnswer(question) {
   const options = ANSWER_OPTIONS_BY_LEVEL[question.level] || TONE_OPTIONS;
   const option = options.find((entry) => entry.value === Number(question.answer));
-  if (!option) return "この問題の正解を表示できません。";
+  if (!option) return ui.t("この問題の正解を表示できません。");
 
   if (question.level >= 2 && question.word && Array.isArray(option.tones)) {
     const characters = Array.from(question.word);
     const explanation = characters
       .map((character, index) => {
         const tone = option.tones[index];
-        return `「${character}」は第${tone}声（${TONE_OPTIONS[tone - 1].hint}）`;
+        return ui.t("「{0}」は第{1}声（{2}）", character, tone, ui.t(TONE_OPTIONS[tone - 1].hint));
       })
-      .join("、");
-    return `「${question.word}」の声調は ${option.tones.join("–")} です。${explanation}です。`;
+      .join(document.documentElement.lang === "en" ? ", " : "、");
+    return ui.t("「{0}」の声調は {1} です。{2}です。", question.word, option.tones.join("–"), explanation);
   }
 
-  return `正解は第${option.value}声（${option.arrow} ${option.hint}）です。`;
+  return ui.t("正解は第{0}声（{1} {2}）です。", option.value, option.arrow, ui.t(option.hint));
 }
 
 function updateStartGameLabel(levelId = selectedLevelId()) {
   const level = LEVEL_BY_ID.get(levelId);
-  if (level) elements["start-game-label"].textContent = `LV${level.id} に挑戦する`;
+  if (level) ui.text(elements["start-game-label"], "LV{0} に挑戦する", level.id);
 }
 
 function setPhase(phase) {
@@ -116,7 +117,7 @@ function setView(view) {
 }
 
 function setRecordStatus(message, kind = "ready") {
-  elements["record-status"].textContent = message;
+  ui.text(elements["record-status"], message);
   elements["record-status"].hidden = false;
   elements["record-status"].classList.toggle("is-error", kind === "error");
   elements["record-status"].classList.toggle("is-ready", kind === "ready");
@@ -142,7 +143,7 @@ async function initialize() {
     if (!cloud) await learningService.getPlayer();
     elements["start-game"].disabled = false;
   } catch (error) {
-    setRecordStatus(`ゲームの準備に失敗しました：${error.message}`, "error");
+    setRecordStatus(() => ui.t("ゲームの準備に失敗しました：{0}", ui.errorMessage(error.message)), "error");
     elements["start-game"].disabled = true;
   }
 }
@@ -151,13 +152,13 @@ function setAudioButton(playing) {
   const icon = elements["play-audio"].querySelector("span");
   const label = elements["play-audio"].querySelector("strong");
   icon.textContent = playing ? "■" : "🔊";
-  label.textContent = playing ? "再生中…" : "音声を聞く";
-  elements["play-audio"].setAttribute("aria-label", playing ? "音声を停止" : "問題音声を聞く");
+  ui.text(label, playing ? "再生中…" : "音声を聞く");
+  ui.attr(elements["play-audio"], "aria-label", playing ? "音声を停止" : "問題音声を聞く");
 }
 
 function showAudioError() {
   elements["audio-error"].hidden = false;
-  elements["audio-error"].textContent = "音声を再生できませんでした。接続を確認してから、もう一度お試しください。";
+  ui.text(elements["audio-error"], "音声を再生できませんでした。接続を確認してから、もう一度お試しください。");
   setAudioButton(false);
 }
 
@@ -192,7 +193,7 @@ async function startGame() {
   if (state.phase !== "ready" || state.isStarting) return;
   state.isStarting = true;
   elements["start-game"].disabled = true;
-  elements["setup-message"].textContent = "問題と学習記録を準備しています…";
+  ui.text(elements["setup-message"], "問題と学習記録を準備しています…");
   setSetupLocked(true);
 
   if (!state.pendingStart) {
@@ -201,7 +202,7 @@ async function startGame() {
     const questionPool = QUESTIONS_BY_LEVEL[levelId] || [];
     if (!level || level.status !== "available" || questionPool.length < level.questionsPerRound) {
       setRecordStatus("このレベルの問題を準備できませんでした。", "error");
-      elements["setup-message"].textContent = "レベルの題庫と問題数を確認してください。";
+      ui.text(elements["setup-message"], "レベルの題庫と問題数を確認してください。");
       setSetupLocked(false);
       state.isStarting = false;
       elements["start-game"].disabled = false;
@@ -246,8 +247,8 @@ async function startGame() {
     showQuestion();
     setPhase("playing");
   } catch (error) {
-    setRecordStatus(`開始記録を保存できませんでした：${error.message}`, "error");
-    elements["setup-message"].textContent = "記録を保存できなかったため、ゲームは開始していません。もう一度お試しください。";
+    setRecordStatus(() => ui.t("開始記録を保存できませんでした：{0}", ui.errorMessage(error.message)), "error");
+    ui.text(elements["setup-message"], "記録を保存できなかったため、ゲームは開始していません。もう一度お試しください。");
     setSetupLocked(false);
   } finally {
     state.isStarting = false;
@@ -263,7 +264,7 @@ function renderScore() {
   const correct = answered.filter((answer) => answer.is_correct).length;
   elements["answered-count"].innerHTML = `${answered.length} <small>/ ${totalQuestions}</small>`;
   elements["correct-count"].textContent = String(correct);
-  elements["score-count"].innerHTML = `${correct} <small>点</small>`;
+  elements["score-count"].firstChild.data = correct + " ";
   elements["progress-fill"].style.width = `${(answered.length / totalQuestions) * 100}%`;
   document.querySelector(".progress-track").setAttribute("aria-valuemax", String(totalQuestions));
   document.querySelector(".progress-track").setAttribute("aria-valuenow", String(answered.length));
@@ -279,29 +280,29 @@ function showQuestion() {
   const isWordPatternLevel = game.level === 2;
   const isPhrasePatternLevel = game.level === 3;
   state.questionStartedAt = performance.now();
-  elements["game-level-label"].textContent = game.levelTitle.replace("｜", " ");
-  elements["session-label"].textContent = `第 ${number} 題 / 共 ${totalQuestions} 題`;
-  elements["question-progress"].textContent = `第 ${number} 題 / 共 ${totalQuestions} 題`;
-  elements["audio-instruction"].textContent = isWordPatternLevel
+  ui.text(elements["game-level-label"], () => ui.t(game.levelTitle).replace("｜", " "));
+  ui.text(elements["session-label"], "第 {0} 問 / 全 {1} 問", number, totalQuestions);
+  ui.text(elements["question-progress"], "第 {0} 問 / 全 {1} 問", number, totalQuestions);
+  ui.text(elements["audio-instruction"], isWordPatternLevel
     ? "音声を聞いて、二文字の声調の組み合わせを選んでください"
     : isPhrasePatternLevel
       ? "音声を聞いて、句全体の声調パターンを選んでください"
-      : "音声を聞いて、声調を選んでください";
-  elements["answer-prompt"].childNodes[0].textContent = isWordPatternLevel
-    ? "声調の組み合わせを選んでください "
+      : "音声を聞いて、声調を選んでください");
+  ui.bind(elements["answer-prompt"].firstChild, isWordPatternLevel
+    ? "声調の組み合わせを選んでください"
     : isPhrasePatternLevel
-      ? "各文字の声調順を選んでください "
-      : "声調を選んでください ";
+      ? "各文字の声調順を選んでください"
+      : "声調を選んでください");
   const answerOptions = ANSWER_OPTIONS_BY_LEVEL[game.level] || TONE_OPTIONS;
   elements["answer-grid"].querySelectorAll("button[data-answer]").forEach((button) => {
     const option = answerOptions.find((entry) => entry.value === Number(button.dataset.answer));
     if (!option) return;
-    button.querySelector("strong").textContent = game.level === 1
+    ui.text(button.querySelector("strong"), game.level === 1
       ? `${option.label} ${option.arrow}`
-      : option.label;
-    button.querySelector("small").textContent = game.level === 1
+      : option.label);
+    ui.text(button.querySelector("small"), game.level === 1
       ? option.hint
-      : option.contour;
+      : option.contour);
   });
   elements["answer-feedback"].hidden = true;
   elements["answer-feedback"].textContent = "";
@@ -314,7 +315,7 @@ function showQuestion() {
   elements["retry-answer"].hidden = true;
   elements["retry-answer"].disabled = false;
   elements["next-question"].disabled = true;
-  elements["next-question"].textContent = number === totalQuestions ? "結果を見る →" : "次の問題 →";
+  ui.text(elements["next-question"], number === totalQuestions ? "結果を見る →" : "次の問題 →");
   elements["audio-error"].hidden = true;
   elements["audio-error"].textContent = "";
   elements["play-audio"].disabled = false;
@@ -332,7 +333,7 @@ function renderRetryFeedback(selectedAnswer) {
   feedback.hidden = false;
   feedback.classList.remove("is-correct");
   feedback.classList.add("is-wrong");
-  feedback.textContent = "おしい！音声をもう一度聞いて、選び直してみよう。";
+  ui.text(feedback, "おしい！音声をもう一度聞いて、選び直してみよう。");
   elements["show-answer-explanation"].hidden = true;
   elements["answer-explanation"].hidden = true;
   elements["answer-grid"].querySelectorAll("button").forEach((button) => {
@@ -348,9 +349,9 @@ function renderFinalFeedback(answer) {
   feedback.hidden = false;
   feedback.classList.toggle("is-correct", Boolean(answer.is_correct));
   feedback.classList.toggle("is-wrong", !answer.is_correct);
-  feedback.textContent = answer.is_correct
+  ui.text(feedback, answer.is_correct
     ? "🎉 正解！いい耳です！"
-    : "残念！この問題はここまで。正解と解説を見てみよう。";
+    : "残念！この問題はここまで。正解と解説を見てみよう。");
   elements["show-answer-explanation"].hidden = answer.is_correct;
   elements["answer-explanation"].hidden = true;
   elements["answer-explanation"].textContent = "";
@@ -410,19 +411,18 @@ async function persistCurrentAnswer() {
   elements["retry-answer"].hidden = true;
   elements["retry-answer"].disabled = true;
   elements["next-question"].disabled = true;
-  elements["answer-save-status"].textContent = "保存中…";
+  ui.text(elements["answer-save-status"], "保存中…");
   elements["answer-save-status"].className = "save-status";
   try {
     const response = await game.storage.saveAnswer(answer);
     game.answers[game.index] = { ...response.answer, saved: true };
     game.pendingAnswer = null;
     renderFinalFeedback(game.answers[game.index]);
-    elements["answer-save-status"].textContent = "✓ 保存しました";
-    elements["answer-save-status"].className = "save-status is-ready";
+    elements["answer-save-status"].textContent = "";
     elements["next-question"].disabled = false;
     renderScore();
   } catch (error) {
-    elements["answer-save-status"].textContent = `保存できませんでした：${error.message}`;
+    ui.text(elements["answer-save-status"], () => ui.t("保存できませんでした：{0}", ui.errorMessage(error.message)));
     elements["answer-save-status"].className = "save-status is-error";
     elements["retry-answer"].hidden = false;
     elements["retry-answer"].disabled = false;
@@ -448,16 +448,16 @@ function renderResult(correctCount) {
   const game = state.game;
   const totalQuestions = game.questions.length;
   const accuracy = Math.round((correctCount / totalQuestions) * 100);
-  elements["result-greeting"].textContent = "おつかれさま！";
+  ui.text(elements["result-greeting"], "おつかれさま！");
   elements["result-score"].innerHTML = `${correctCount} <small>/ ${totalQuestions}</small>`;
   elements["result-accuracy"].innerHTML = `${accuracy}<small>%</small>`;
   elements["result-correct"].innerHTML = `${correctCount} <small>/ ${totalQuestions}</small>`;
-  elements["result-message"].textContent = correctCount === totalQuestions
+  ui.text(elements["result-message"], correctCount === totalQuestions
     ? "🏆 全問正解！すばらしい！"
     : correctCount >= Math.ceil((totalQuestions * 2) / 3)
       ? "🎉 いい感じ！次は満点を目指そう。"
-      : "💪 何度も聞いて練習しよう。もう一度挑戦できます！";
-  elements["complete-status"].textContent = "結果を保存しています…";
+      : "💪 何度も聞いて練習しよう。もう一度挑戦できます！");
+  ui.text(elements["complete-status"], "結果を保存しています…");
   elements["retry-complete"].hidden = true;
   elements["retry-game"].disabled = true;
   elements["result-home"].disabled = true;
@@ -489,9 +489,9 @@ async function persistCompletion() {
     elements["retry-game"].disabled = false;
     elements["result-home"].disabled = false;
     elements["retry-complete"].hidden = true;
-    elements["complete-status"].textContent = ["✓ 結果を保存しました", reward].filter(Boolean).join("\n");
+    ui.text(elements["complete-status"], () => [ui.t("✓ 結果を保存しました"), ui.reward(reward)].filter(Boolean).join("\n"));
   } catch (error) {
-    elements["complete-status"].textContent = `結果を保存できませんでした：${error.message}`;
+    ui.text(elements["complete-status"], () => ui.t("結果を保存できませんでした：{0}", ui.errorMessage(error.message)));
     elements["retry-complete"].hidden = false;
     elements["retry-complete"].disabled = false;
   } finally {
@@ -513,7 +513,7 @@ function showCorrectAnswerExplanation() {
   const answer = game?.answers[game.index];
   const question = game?.questions[game.index];
   if (!answer || answer.is_correct || game.attemptCounts[game.index] < 2 || !question) return;
-  elements["answer-explanation"].textContent = explainCorrectAnswer(question);
+  ui.text(elements["answer-explanation"], () => explainCorrectAnswer(question));
   elements["answer-explanation"].hidden = false;
   elements["show-answer-explanation"].hidden = true;
   elements["answer-grid"].querySelectorAll("button[data-answer]").forEach((button) => {

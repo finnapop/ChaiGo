@@ -1,4 +1,5 @@
 (() => {
+  const ui = window.ChaiGoI18n;
   const bios = {
     baobao: {
       name: "寶寶",
@@ -65,7 +66,7 @@
     const input = card.querySelector("input");
     input.value = profile.partnerId;
     input.id = `partner-${profile.partnerId}`;
-    input.setAttribute("aria-label", `${profile.name}（${profile.reading}）`);
+    ui.attr(input, "aria-label", () => `${profile.name} (${ui.t(profile.reading)})`);
     card.querySelector("img").src = profile.image;
     card.querySelector("[lang]").textContent = profile.name;
     card.style.setProperty("--card-color", profile.color);
@@ -96,13 +97,13 @@
     Array.from(dots.children).forEach((dot, i) => dot.classList.toggle("is-active", i === index));
     stage.style.setProperty("--stage", profile.color);
     portrait.src = profile.image;
-    portrait.alt = profile.portraitAlt;
+    ui.attr(portrait, "alt", profile.portraitAlt);
     document.getElementById("partnerName").textContent = profile.name;
-    document.getElementById("partnerReading").textContent = profile.reading;
-    document.getElementById("profileHeading").textContent = `${profile.reading}のプロフィール`;
-    document.getElementById("profileBio").textContent = profile.bio;
-    document.getElementById("profileFavorites").textContent = profile.favorites;
-    document.getElementById("profileTalent").textContent = profile.talent;
+    ui.text(document.getElementById("partnerReading"), profile.reading);
+    ui.text(document.getElementById("profileHeading"), () => ui.t("{0}のプロフィール", ui.t(profile.reading)));
+    ui.text(document.getElementById("profileBio"), profile.bio);
+    ui.text(document.getElementById("profileFavorites"), profile.favorites);
+    ui.text(document.getElementById("profileTalent"), profile.talent);
   }
 
   let savedPartner;

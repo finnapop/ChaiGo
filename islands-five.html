@@ -635,6 +635,9 @@
       }
     </style>
     <link rel="stylesheet" href="./line-login.css" />
+    <link rel="stylesheet" href="./i18n.css" />
+    <script defer src="./translations.js"></script>
+    <script defer src="./i18n.js"></script>
     <script defer src="./mission-progress.js"></script>
     <script defer src="./learning-sync.js"></script>
     <script defer src="./line-login.js"></script>
@@ -1889,7 +1892,7 @@
             "嗨！我帶你去看看！",
           ];
           pandaSpeechText = greetings[Math.floor(Math.random() * greetings.length)];
-          pandaSpeech.textContent = pandaSpeechText;
+          ChaiGoI18n.text(pandaSpeech, pandaSpeechText);
           pandaSpeech.hidden = false;
           pandaTalkUntil = performance.now() + 3600;
           pandaState = "wave";
@@ -2149,7 +2152,7 @@
           window.clearTimeout(tooltipHideTimer);
           activeTooltipButton = button;
           button.setAttribute("aria-describedby", islandHoverTooltip.id);
-          islandHoverTooltip.textContent = detail.textContent.trim();
+          ChaiGoI18n.text(islandHoverTooltip, ChaiGoI18n.source(detail));
           islandHoverTooltip.style.visibility = "hidden";
           islandHoverTooltip.hidden = false;
           requestAnimationFrame(positionIslandHoverTooltip);
@@ -2192,12 +2195,12 @@
           if (!island) return;
           hideIslandHoverTooltip();
           document.getElementById("islandDetailEyebrow").textContent = island.english;
-          document.getElementById("islandDetailTitle").textContent = island.name;
-          document.getElementById("islandDetailCopy").textContent = island.description;
+          ChaiGoI18n.text(document.getElementById("islandDetailTitle"), island.name);
+          ChaiGoI18n.text(document.getElementById("islandDetailCopy"), island.description);
           const topics = document.getElementById("islandDetailTopics");
           topics.replaceChildren(...island.topics.map((topic) => {
             const item = document.createElement("li");
-            item.textContent = topic;
+            ChaiGoI18n.text(item, topic);
             return item;
           }));
           const start = document.getElementById("islandDetailStart");
@@ -2206,7 +2209,7 @@
             ? "_blank"
             : document.documentElement.dataset.embed === "hero" ? "_top" : "_self";
           start.rel = island.route.startsWith("http") ? "noopener noreferrer" : "";
-          start.setAttribute("aria-label", `開始${island.name}的學習`);
+          ChaiGoI18n.attr(start, "aria-label", () => ChaiGoI18n.t("「{0}」の学習を始める", ChaiGoI18n.t(island.name)));
           islandDetail.hidden = false;
           setHoveredIsland(id);
           hotspotLayer.querySelectorAll(".island-hotspot").forEach((button) => {
@@ -2376,7 +2379,7 @@
           if (event.detail !== 0 && window.matchMedia("(hover: hover)").matches) return;
           const expanded = controlsHintButton.getAttribute("aria-expanded") === "true";
           controlsHintButton.setAttribute("aria-expanded", String(!expanded));
-          controlsHintButton.setAttribute("aria-label", !expanded ? "操作説明を閉じる" : "操作説明を表示");
+          ChaiGoI18n.attr(controlsHintButton, "aria-label", !expanded ? "操作説明を閉じる" : "操作説明を表示");
         });
 
         const requestedIsland = new URLSearchParams(window.location.search).get("island");

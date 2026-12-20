@@ -45,7 +45,7 @@ export default function handler(req, res) {
   const action = requestAction(req);
   if (action === "me") return me(req, res);
   if (action === "logout") return logout(req, res);
-  // The weekly cron fetches this same anonymous board. No date or score is accepted.
+  // The daily cron fetches this same anonymous board. No date or score is accepted.
   if (action === "weekly-race") {
     if (!allowMethod(req, res, "GET")) return;
     return import("./_learning.js").then(({ publicWeeklyBoard }) => publicWeeklyBoard(res));

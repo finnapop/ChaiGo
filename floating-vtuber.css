@@ -3,6 +3,7 @@
   --fvt-pink: rgb(255 241 250 / 50%);
   --fvt-yellow: #ffd200;
   position: fixed;
+  transition-property: none;
   z-index: 30;
   right: calc(env(safe-area-inset-right, 0px) + clamp(12px, 2vw, 28px));
   bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(12px, 2vh, 24px));
@@ -37,7 +38,7 @@
   box-shadow: 5px 5px 0 var(--fvt-ink);
   color: var(--fvt-ink);
   font: inherit;
-  font-size: clamp(14px, 1.15vw, 17px);
+  font-size: 13px;
   font-weight: 800;
   line-height: 1.45;
   text-align: left;
@@ -129,9 +130,8 @@
 .floating-vtuber__character {
   display: block;
   flex: 0 0 auto;
-  height: clamp(144px, 14.4vw, 180px);
+  height: 100px;
   width: auto;
-  max-width: 24vw;
   align-self: center;
   margin-left: 0;
   padding: 0;
@@ -186,11 +186,6 @@
   .floating-vtuber__bubble-wrap {
     width: clamp(160px, 25vw, 210px);
   }
-
-  .floating-vtuber__character {
-    height: clamp(108px, 15.6vw, 138px);
-    max-width: 24vw;
-  }
 }
 
 @media (max-width: 680px) {
@@ -211,7 +206,6 @@
     border-width: 2.5px;
     border-radius: 16px;
     box-shadow: 4px 4px 0 var(--fvt-ink);
-    font-size: clamp(12px, 3.6vw, 14px);
   }
 
   .floating-vtuber__bubble::after {
@@ -224,17 +218,6 @@
     width: 26px;
     height: 26px;
     font-size: 18px;
-  }
-
-  .floating-vtuber__character {
-    height: clamp(49px, 15vw, 65px);
-    max-width: 21.6vw;
-  }
-}
-
-@media (max-height: 520px) and (max-width: 900px) {
-  .floating-vtuber__character {
-    height: min(13.8vh, 70px);
   }
 }
 

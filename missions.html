@@ -12,16 +12,22 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700;800&family=Space+Grotesk:wght@400;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="./tonegame_pc.css" />
+    <link rel="stylesheet" href="./grammar-board.css" />
     <link rel="stylesheet" href="./missions.css" />
     <link rel="stylesheet" href="./badges.css" />
     <link rel="stylesheet" href="./navigation.css" />
     <link rel="stylesheet" href="./line-login.css" />
+    <link rel="stylesheet" href="./i18n.css" />
+    <script defer src="./translations.js"></script>
+    <script defer src="./i18n.js"></script>
     <script defer src="./navigation.js"></script>
     <script defer src="./mission-progress.js"></script>
     <script defer src="./learning-sync.js"></script>
     <script defer src="./line-login.js"></script>
     <script defer src="./tonegame-data.js"></script>
     <script defer src="./pinyingame-data.js"></script>
+    <script defer src="./grammar-data.js"></script>
+    <script defer src="./grammar-board.js"></script>
     <script defer src="./mockLearningService.js"></script>
     <script defer src="./mockPinyinLearningService.js"></script>
     <script defer src="./badges.js"></script>
@@ -44,6 +50,7 @@
             <div class="nav__links">
               <a href="./tonegame_pc.html">声調ゲーム</a>
               <a href="./pinyingame_pc.html">ピンインゲーム</a>
+              <a href="./grammar.html">文法ゲーム</a>
             </div>
           </details>
           <a href="./race.html">娘レース</a>
@@ -96,7 +103,7 @@
             </div>
             <p id="daily-loading" class="mission-note" role="status">今日の問題を読み込んでいます…</p>
             <div id="daily-question" hidden>
-              <div class="audio-box daily-stimulus">
+              <div class="audio-box daily-stimulus" id="daily-listening">
                 <strong id="daily-character" class="audio-orbit" lang="zh-Hant"></strong>
                 <p id="daily-prompt"></p>
                 <button class="audio-button" id="daily-play" type="button">
@@ -111,6 +118,11 @@
                 <p id="daily-help" class="mission-note">声調は数字でも記号でも入力できます（例：nǐ / ni3）。</p>
               </form>
               <div id="daily-tones" class="answer-grid" role="group" aria-labelledby="daily-prompt" hidden></div>
+              <div id="daily-grammar" hidden>
+                <p id="daily-sentence"></p>
+                <div id="word-board"></div>
+                <button class="btn mission-action" id="submit-answer" type="button" disabled>答え合わせ</button>
+              </div>
             </div>
             <p id="daily-result" class="feedback" role="status" hidden></p>
             <p class="mission-note">正解するまで何度でも挑戦できます。毎日 0:00（日本時間）に更新。</p>
@@ -136,7 +148,6 @@
             <h2 id="rewards-title">ポイントの獲得・特典交換</h2>
             <span class="mission-chip">使えるポイント <span id="rewards-balance">—</span> pt</span>
           </div>
-          <a class="badge-link" href="#badge-shop">バッジショップへ ↓</a>
           <table class="point-table" aria-labelledby="rewards-title">
             <thead><tr><th scope="col">区分</th><th scope="col">達成条件・報酬内容</th><th scope="col">ポイント</th></tr></thead>
             <tbody id="point-rules"></tbody>

@@ -23,7 +23,7 @@
   color: var(--ink);
   text-underline-offset: 4px;
 }
-.badge-caption, #points .badge-link { margin: 10px 0 0; }
+.badge-caption { margin: 10px 0 0; }
 .badge-caption, .badge-footnote { color: #594f47; font-size: 14px; }
 .badge-caption a { margin-inline-start: 4px; }
 .badge-footnote { margin: 14px 0 0; font-size: 13px; }

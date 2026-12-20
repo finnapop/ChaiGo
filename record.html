@@ -6,7 +6,7 @@
     <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" sizes="any" />
     <meta name="theme-color" content="#fff7ef" />
-    <meta name="description" content="声調ゲームとピンインゲームの学習記録を確認できます。" />
+    <meta name="description" content="声調・ピンイン・文法ゲームの学習記録を確認できます。" />
     <title>学習記録｜チャイ語娘 ChaiGo!</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -19,6 +19,9 @@
     <link rel="stylesheet" href="./floating-vtuber.css" />
     <link rel="stylesheet" href="./navigation.css" />
     <link rel="stylesheet" href="./line-login.css" />
+    <link rel="stylesheet" href="./i18n.css" />
+    <script defer src="./translations.js"></script>
+    <script defer src="./i18n.js"></script>
     <script defer src="./navigation.js"></script>
     <script defer src="./mission-progress.js"></script>
     <script defer src="./learning-sync.js"></script>
@@ -55,6 +58,7 @@
             <div class="nav__links">
               <a href="./tonegame_pc.html">声調ゲーム</a>
               <a href="./pinyingame_pc.html">ピンインゲーム</a>
+              <a href="./grammar.html">文法ゲーム</a>
             </div>
           </details>
           <a href="./race.html">娘レース</a>
@@ -79,7 +83,7 @@
         <div class="container records-container">
           <div class="section__head records-heading">
             <div><p class="section__eyebrow">YOUR PRACTICE</p><h1 id="records-title">学習記録</h1></div>
-            <p>声調ゲームとピンインゲームの成績・回答をまとめて確認できます。</p>
+            <p>声調・ピンイン・文法ゲームの成績・回答をまとめて確認できます。</p>
           </div>
           <p class="records-message" id="records-message" role="status" aria-live="polite">学習記録を読み込んでいます…</p>
           <div class="records-summary" id="records-summary"></div>

@@ -3,14 +3,18 @@
 "use strict";
 
 const TIME_ZONE = "Asia/Tokyo";
+const WEEK = 7 * 86400000;
+const RADAR_DAYS = 14;
 const STAGE_POINTS = 5;
 const DAILY_GAME_LIMIT = 15;
 const STREAK_BONUSES = new Map([[7, 10], [14, 30]]);
+const WEEKLY_PRIZES = Object.freeze([25, 15, 5]);
 
 const TASKS = {
   checkin: { title: "チェックイン" },
   tone: { title: "声調ゲーム" },
   pinyin: { title: "ピンインゲーム" },
+  grammar: { title: "文法ゲーム" },
 };
 
 const REWARDS = [
@@ -50,6 +54,7 @@ const badgeById = new Map(BADGES.map((badge) => [badge.id, badge]));
 const gameSources = [
   { type: "tone", get service() { return window.ChaiGoMockLearningService; }, storageKey: "chaigo-tonegame-mock-learning-v1" },
   { type: "pinyin", get service() { return window.ChaiGoMockPinyinLearningService; }, storageKey: "chaigo-pinyingame-mock-learning-v1" },
+  { type: "grammar", get service() { return window.ChaiGoMockGrammarLearningService; }, storageKey: "chaigo-grammargame-mock-learning-v1" },
 ];
 let progressChannel;
 try {
@@ -87,7 +92,7 @@ function isPerfectStage(score, total) {
   return total === 3 && score === 3;
 }
 
-// The same level in the two games counts as two distinct stages. Only game
+// Levels in different games count as distinct stages. Only game
 // credits consume the daily allowance, even when points have since been spent.
 function creditStages(records, games, now, add) {
   const totals = new Map();
@@ -102,7 +107,7 @@ function creditStages(records, games, now, add) {
 
   // Keep previously issued credits, including those with older IDs.
   for (const entry of records) {
-    if ((entry.type === "tone" || entry.type === "pinyin") && entry.points > 0) track(entry);
+    if (entry.points > 0 && gameSources.some(({ type }) => entry.type === type)) track(entry);
   }
   for (const game of games) {
     if (!isPerfectStage(game.score, game.total) || !game.sessionKey || paidSessions.has(game.sessionKey)) continue;
@@ -157,6 +162,12 @@ function dayKey(date) {
   return `${year}-${month}-${day}`;
 }
 
+// Monday 00:00 in Japan, shared by badge changes and race settlement.
+function weekStart(now) {
+  const monday = Date.parse("1970-01-05T00:00:00+09:00");
+  return monday + Math.floor((now - monday) / WEEK) * WEEK;
+}
+
 function shiftDay(day, offset) {
   const date = new Date(`${day}T00:00:00Z`);
   date.setUTCDate(date.getUTCDate() + offset);
@@ -176,13 +187,60 @@ function checkinStreaks(days, today) {
   return { longest, current: previous === today || previous === shiftDay(today, -1) ? run : 0 };
 }
 
+function learningStats({ activities, today }) {
+  const subjects = { tone: 0, pinyin: 0, grammar: null };
+  const checkins = new Set();
+  for (const entry of activities.values()) {
+    if (entry.day > today) continue;
+    if (entry.type === "checkin") checkins.add(entry.day);
+    // Count only awarded credits. Grammar stays unmeasured until the first credit.
+    if (Object.hasOwn(subjects, entry.type) && entry.points > 0) {
+      subjects[entry.type] = (subjects[entry.type] ?? 0) + entry.points;
+    }
+  }
+  const days = RADAR_DAYS;
+  const start = shiftDay(today, 1 - days);
+  const completed = [...checkins].filter((day) => day >= start).length;
+  return {
+    subjects,
+    streak: checkinStreaks(checkins, today),
+    missions: { completed, days, percent: Math.round(100 * completed / days) },
+  };
+}
+
+// The radar's outer edge represents a full contribution to a race.
+function radarRatios({ subjects, streak, missions }) {
+  const credit = (value) => value == null ? null : Math.min(1, value / 100);
+  return {
+    tone: credit(subjects.tone),
+    pinyin: credit(subjects.pinyin),
+    grammar: credit(subjects.grammar),
+    streak: Math.min(1, streak.current / missions.days),
+    missions: missions.percent / 100,
+  };
+}
+
 function drawDailyQuestion(yesterday, banks) {
-  const kind = Math.random() < 0.5 ? "pinyin" : "tone";
+  const kinds = ["pinyin", "grammar", "tone"];
+  const kind = kinds[Math.floor(Math.random() * kinds.length)];
   const bank = banks[kind];
-  const previousAudio = yesterday?.question.audio ?? yesterday?.question.audioUrl;
+  const key = (question) => question.audio ?? question.audioUrl ?? question.id;
   const pool = bank.QUESTIONS_BY_LEVEL[1]
-    .filter((question) => kind !== yesterday?.kind || (question.audio ?? question.audioUrl) !== previousAudio);
-  return { kind, question: pool[Math.floor(Math.random() * pool.length)] };
+    .filter((question) => kind !== yesterday?.kind || key(question) !== key(yesterday.question));
+  const question = pool[Math.floor(Math.random() * pool.length)];
+  return kind === "grammar" ? { kind, question, cards: bank.shuffledWords(question) } : { kind, question };
+}
+
+// A malformed response is distinct from a valid attempt in the wrong order.
+function gradeDailyAnswer({ kind, question }, response, banks) {
+  if (kind === "grammar") return banks.grammar.gradeOrder(question, response)?.is_correct ?? null;
+  if (kind === "pinyin" && typeof response === "string" && response.trim()) {
+    return banks.pinyin.checkPinyin(question, response).isCorrect;
+  }
+  if (kind === "tone" && banks.tone.ANSWER_OPTIONS_BY_LEVEL[question.level].some(({ value }) => value === response)) {
+    return question.answer === response;
+  }
+  return null;
 }
 
 function openDatabase() {
@@ -216,7 +274,7 @@ async function readEquippedBadge() {
 }
 
 function applyProgress(records, games, action, save, includeDaily, banks = {
-  tone: window.ChaiGoToneGameData, pinyin: window.ChaiGoPinyinGameData,
+  tone: window.ChaiGoToneGameData, pinyin: window.ChaiGoPinyinGameData, grammar: window.ChaiGoGrammarData,
 }, now = Date.now()) {
   const today = dayKey(now);
   const activities = new Map(records.map((entry) => [entry.id, entry]));
@@ -242,14 +300,8 @@ function applyProgress(records, games, action, save, includeDaily, banks = {
       outcome = "new-day";
     } else if (!daily.correct) {
       const { response } = action;
-      const isPinyin = daily.kind === "pinyin";
-      const valid = isPinyin
-        ? typeof response === "string" && response.trim().length > 0
-        : banks.tone.ANSWER_OPTIONS_BY_LEVEL[daily.question.level].some(({ value }) => value === response);
-      if (!valid) throw new Error("Invalid daily answer");
-      const correct = isPinyin
-        ? banks.pinyin.checkPinyin(daily.question, response).isCorrect
-        : daily.question.answer === response;
+      const correct = gradeDailyAnswer(daily, response, banks);
+      if (correct === null) throw new Error("Invalid daily answer");
       Object.assign(daily, { response, correct, timestamp: now });
       save(daily);
       outcome = "answered";
@@ -311,8 +363,18 @@ function applyProgress(records, games, action, save, includeDaily, banks = {
     if (action.id !== null && !badges.has(action.id)) {
       outcome = "not-owned";
     } else if (action.id !== (equipped ?? null)) {
+      const week = dayKey(weekStart(now));
       for (const [id, receipt] of badges) {
         if (Boolean(receipt.equipped) === (id === action.id)) continue;
+        // A delayed midnight update must still see the badge at the previous cutoff.
+        if (receipt.equipDay !== today) {
+          receipt.equipDay = today;
+          receipt.equippedYesterday = Boolean(receipt.equipped);
+        }
+        if (receipt.equipWeek !== week) {
+          receipt.equipWeek = week;
+          receipt.wasEquipped = Boolean(receipt.equipped);
+        }
         receipt.equipped = id === action.id;
         save(receipt);
       }
@@ -373,10 +435,11 @@ async function loadProgress(cloud, action, options) {
 }
 
 if (typeof module === "object" && module.exports) {
-  module.exports = { applyProgress, completedGames, formatStageReward, dayKey, BADGES, REWARDS };
+  module.exports = { applyProgress, gradeDailyAnswer, completedGames, formatStageReward, dayKey, shiftDay,
+    learningStats, radarRatios, RADAR_DAYS, weekStart, WEEK, WEEKLY_PRIZES, BADGES, REWARDS };
 } else window.ChaiGoMissionProgress = Object.freeze({
   BADGES, readEquippedBadge, readGameHistory, gameSources, progressChannel,
-  TIME_ZONE, TASKS, REWARDS, STAGE_POINTS, DAILY_GAME_LIMIT, STREAK_BONUSES,
-  stageRewardMessage, dayKey, shiftDay, checkinStreaks, updateProgress, loadProgress,
+  TIME_ZONE, TASKS, REWARDS, STAGE_POINTS, DAILY_GAME_LIMIT, STREAK_BONUSES, WEEKLY_PRIZES,
+  stageRewardMessage, dayKey, shiftDay, checkinStreaks, learningStats, radarRatios, weekStart, WEEK, updateProgress, loadProgress,
 });
 })();

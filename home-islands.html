@@ -640,6 +640,9 @@
       }
     </style>
     <link rel="stylesheet" href="./line-login.css" />
+    <link rel="stylesheet" href="./i18n.css" />
+    <script defer src="./translations.js"></script>
+    <script defer src="./i18n.js"></script>
     <script defer src="./mission-progress.js"></script>
     <script defer src="./learning-sync.js"></script>
     <script defer src="./line-login.js"></script>
@@ -740,12 +743,12 @@
             <p>華語娘と日常会話や自然な口語表現を練習します。</p>
             <span class="island-card__action">AI会話を始める ↗</span>
           </a>
-          <a class="island-card" href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer" aria-label="AI会話で文法を練習（新しいタブ）">
+          <a class="island-card" href="./grammar.html" aria-label="文法ゲームを始める">
             <span class="island-card__icon" aria-hidden="true">📖</span>
             <h2>文法島</h2>
             <span class="island-card__english">GRAMMAR ISLAND</span>
             <p>語順や文型を学び、中国語の文を組み立てます。</p>
-            <span class="island-card__action">AI会話で文法を練習 ↗</span>
+            <span class="island-card__action">文法ゲームを始める →</span>
           </a>
         </nav>
       </section>
@@ -836,7 +839,7 @@
           soil: 0x8f5b78,
           accent: 0xff8fe9,
           blockers: [[0.55, -0.55, 0.62], [-0.82, 0.4, 0.55], [0.52, 0.85, 0.55], [0.05, -1.2, 0.25], [-1.43, -0.12, 0.22], [1.45, -0.82, 0.22], [1.42, -0.48, 0.22], [-1.42, -0.45, 0.2], [-1.35, 0.16, 0.15], [1.48, -0.06, 0.15], [0.1, -1.63, 0.35], [-1.28, -1.02, 0.25], [1.63, 0.25, 0.18], [0.48, -1.02, 0.22], [0.86, -0.72, 0.22], [1.28, -0.34, 0.22]],
-          route: "https://chaigo-aituber-kit.vercel.app/",
+          route: "./grammar.html",
         },
       ];
 
@@ -2087,7 +2090,7 @@
             "嗨！我帶你去看看！",
           ];
           pandaSpeechText = greetings[Math.floor(Math.random() * greetings.length)];
-          pandaSpeech.textContent = pandaSpeechText;
+          ChaiGoI18n.text(pandaSpeech, pandaSpeechText);
           pandaSpeech.hidden = false;
           pandaTalkUntil = performance.now() + 3600;
           pandaState = "wave";
@@ -2387,7 +2390,7 @@
           window.clearTimeout(tooltipHideTimer);
           activeTooltipButton = button;
           button.setAttribute("aria-describedby", islandHoverTooltip.id);
-          islandHoverTooltip.textContent = detail.textContent.trim();
+          ChaiGoI18n.text(islandHoverTooltip, ChaiGoI18n.source(detail));
           islandHoverTooltip.style.visibility = "hidden";
           islandHoverTooltip.hidden = false;
           requestAnimationFrame(positionIslandHoverTooltip);
@@ -2430,12 +2433,12 @@
           if (!island) return;
           hideIslandHoverTooltip();
           document.getElementById("islandDetailEyebrow").textContent = island.english;
-          document.getElementById("islandDetailTitle").textContent = island.name;
-          document.getElementById("islandDetailCopy").textContent = island.description;
+          ChaiGoI18n.text(document.getElementById("islandDetailTitle"), island.name);
+          ChaiGoI18n.text(document.getElementById("islandDetailCopy"), island.description);
           const topics = document.getElementById("islandDetailTopics");
           topics.replaceChildren(...island.topics.map((topic) => {
             const item = document.createElement("li");
-            item.textContent = topic;
+            ChaiGoI18n.text(item, topic);
             return item;
           }));
           const start = document.getElementById("islandDetailStart");
@@ -2444,7 +2447,7 @@
             ? "_blank"
             : document.documentElement.dataset.embed === "hero" ? "_top" : "_self";
           start.rel = island.route.startsWith("http") ? "noopener noreferrer" : "";
-          start.setAttribute("aria-label", `「${island.name}」の学習を始める`);
+          ChaiGoI18n.attr(start, "aria-label", () => ChaiGoI18n.t("「{0}」の学習を始める", ChaiGoI18n.t(island.name)));
           islandDetail.hidden = false;
           setHoveredIsland(id);
           hotspotLayer.querySelectorAll(".island-hotspot").forEach((button) => {
@@ -2608,7 +2611,7 @@
           if (event.detail !== 0 && window.matchMedia("(hover: hover)").matches) return;
           const expanded = controlsHintButton.getAttribute("aria-expanded") === "true";
           controlsHintButton.setAttribute("aria-expanded", String(!expanded));
-          controlsHintButton.setAttribute("aria-label", !expanded ? "操作説明を閉じる" : "操作説明を表示");
+          ChaiGoI18n.attr(controlsHintButton, "aria-label", !expanded ? "操作説明を閉じる" : "操作説明を表示");
         });
 
         const requestedIsland = new URLSearchParams(window.location.search).get("island");

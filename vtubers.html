@@ -14,6 +14,9 @@
     <link rel="stylesheet" href="./tonegame_pc.css" />
     <link rel="stylesheet" href="./navigation.css" />
     <link rel="stylesheet" href="./line-login.css" />
+    <link rel="stylesheet" href="./i18n.css" />
+    <script defer src="./translations.js"></script>
+    <script defer src="./i18n.js"></script>
     <link rel="stylesheet" href="./vtubers.css" />
     <script defer src="./navigation.js"></script>
     <script defer src="./mission-progress.js"></script>
@@ -38,6 +41,7 @@
             <div class="nav__links">
               <a href="./tonegame_pc.html">声調ゲーム</a>
               <a href="./pinyingame_pc.html">ピンインゲーム</a>
+              <a href="./grammar.html">文法ゲーム</a>
             </div>
           </details>
           <a href="./race.html">娘レース</a>
@@ -60,7 +64,7 @@
       <div class="container vtuber__inner">
         <div class="vtuber__heading">
           <p class="vtuber__tag">台湾華語 VTuber　チャイ語娘</p>
-          <h1 id="partnerTitle"><span>パートナー</span>を選ぼう！</h1>
+          <h1 id="partnerTitle"><span data-i18n="choosePartner">パートナー</span>を選ぼう！</h1>
           <p id="partnerHint">一緒に中国語を練習するチャイ語娘を選んでね♡</p>
           <div class="partner-picker">
             <button class="partner-arrow" id="prevPartner" type="button" aria-label="前のパートナー" aria-controls="partners" hidden></button>

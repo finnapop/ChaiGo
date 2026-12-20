@@ -19,10 +19,14 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./tonegame_pc.css" />
+    <link rel="stylesheet" href="./game-islands.css" />
     <link rel="stylesheet" href="./pinyingame_pc.css" />
     <link rel="stylesheet" href="./floating-vtuber.css" />
     <link rel="stylesheet" href="./navigation.css" />
     <link rel="stylesheet" href="./line-login.css" />
+    <link rel="stylesheet" href="./i18n.css" />
+    <script defer src="./translations.js"></script>
+    <script defer src="./i18n.js"></script>
     <script defer src="./navigation.js"></script>
     <script defer src="./mission-progress.js"></script>
     <script defer src="./learning-sync.js"></script>
@@ -59,6 +63,7 @@
             <div class="nav__links">
               <a href="./tonegame_pc.html">声調ゲーム</a>
               <a href="./pinyingame_pc.html" aria-current="page">ピンインゲーム</a>
+              <a href="./grammar.html">文法ゲーム</a>
             </div>
           </details>
           <a href="./race.html">娘レース</a>
@@ -151,7 +156,7 @@
                       <span><b>shū</b><small>声調記号で入力</small></span>
                     </div>
                   </div>
-                  <p class="guide-note"><img src="./avatar.png" alt="" />全3問正解で5 pt。各ステージ1日1回、声調・ピンイン合計で1日15 ptまで。</p>
+                  <p class="guide-note"><img src="./avatar.png" alt="" />全3問正解で5 pt。各ステージ1日1回、全ゲーム合計で1日15 ptまで。</p>
                 </div>
 
                 <div class="inline-game" id="game-content" hidden>
@@ -169,7 +174,7 @@
 
                   <div class="pinyin-question" aria-live="polite">
                     <p id="question-instruction">この漢字のピンインと声調は？</p>
-                    <strong id="question-character">媽</strong>
+                    <strong id="question-character" lang="zh-Hant">媽</strong>
                   </div>
 
                   <form class="pinyin-answer-form" id="answer-form" novalidate>
@@ -202,9 +207,9 @@
                   <p class="audio-error" id="audio-error" role="alert" hidden></p>
                   <div class="feedback pinyin-feedback" id="answer-feedback" role="status" aria-live="polite" hidden></div>
                   <button class="btn btn--light" id="show-correct-answer" type="button" hidden>正解を見る</button>
-                  <div class="pinyin-next-row">
-                    <div class="pinyin-save-status">
-                      <span class="save-status" id="answer-status" role="status" aria-live="polite"></span>
+                  <div class="answer-save-row">
+                    <div>
+                      <p class="save-status" id="answer-status" role="status" aria-live="polite"></p>
                       <button class="retry-link" id="retry-answer" type="button" hidden>保存を再試行</button>
                     </div>
                     <button class="btn btn--dark" id="next-question" type="button" disabled>次の問題 →</button>

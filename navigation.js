@@ -1,4 +1,5 @@
 (() => {
+  const ui = window.ChaiGoI18n;
   const toggle = document.getElementById("menuToggle");
   const nav = document.getElementById("primaryNav");
   const dropdowns = [...nav.querySelectorAll("details")];
@@ -18,8 +19,8 @@
     const backToTop = document.createElement("a");
     backToTop.className = "back-to-top";
     backToTop.href = "#top";
-    backToTop.title = "ページの先頭へ";
-    backToTop.setAttribute("aria-label", backToTop.title);
+    ui.attr(backToTop, "title", "ページの先頭へ");
+    ui.attr(backToTop, "aria-label", "ページの先頭へ");
     backToTop.textContent = "↑";
     document.body.append(backToTop);
     function updateBackToTop() {
@@ -37,7 +38,7 @@
 
   function setOpen(open) {
     toggle.setAttribute("aria-expanded", String(open));
-    toggle.setAttribute("aria-label", open ? "メニューを閉じる" : "メニューを開く");
+    ui.attr(toggle, "aria-label", open ? "メニューを閉じる" : "メニューを開く");
     nav.classList.toggle("is-open", open);
     closeDropdowns();
   }

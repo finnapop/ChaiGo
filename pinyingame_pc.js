@@ -1,3 +1,4 @@
+const ui = window.ChaiGoI18n;
 const QUESTIONS_PER_ROUND = 3;
 const learningService = window.ChaiGoMockPinyinLearningService;
 if (!learningService) {
@@ -6,7 +7,7 @@ if (!learningService) {
   const status = document.getElementById("record-status");
   if (status) {
     status.hidden = false;
-    status.textContent = "学習記録のスクリプトを読み込めませんでした。ページを再読み込みしてください。";
+    ui.text(status, "学習記録のスクリプトを読み込めませんでした。ページを再読み込みしてください。");
   }
   throw new Error("Pinyin learning service failed to load.");
 }
@@ -103,7 +104,7 @@ function updateSelectedLevel(level) {
     button.classList.toggle("is-selected", selected);
     button.setAttribute("aria-pressed", String(selected));
   });
-  elements["start-game-label"].textContent = `LV${level} に挑戦する`;
+  ui.text(elements["start-game-label"], "LV{0} に挑戦する", level);
   elements["setup-message"].textContent = "";
 }
 
@@ -111,22 +112,22 @@ function setHintPlaying(playing) {
   const available = state.phase === "first-wrong" && !state.hintUsed;
   elements["play-hint"].disabled = !available || playing;
   elements["play-hint"].classList.toggle("is-playing", playing);
-  if (playing) elements["hint-status"].textContent = "音声を再生中…";
-  else if (state.hintUsed) elements["hint-status"].textContent = "この問題のヒントを使いました";
-  else if (available) elements["hint-status"].textContent = "ヒントは 1 回だけ聞けます";
-  else elements["hint-status"].textContent = "1 回目に間違えると使えます";
+  if (playing) ui.text(elements["hint-status"], "音声を再生中…");
+  else if (state.hintUsed) ui.text(elements["hint-status"], "この問題のヒントを使いました");
+  else if (available) ui.text(elements["hint-status"], "ヒントは 1 回だけ聞けます");
+  else ui.text(elements["hint-status"], "1 回目に間違えると使えます");
 }
 
 function showAudioError() {
   elements["audio-error"].hidden = false;
-  elements["audio-error"].textContent = "音声を再生できませんでした。回答はそのまま続けられます。";
+  ui.text(elements["audio-error"], "音声を再生できませんでした。回答はそのまま続けられます。");
   setHintPlaying(false);
 }
 
 function renderScore() {
   elements["answered-count"].innerHTML = `${state.answered} <small>/ ${state.questions.length || QUESTIONS_PER_ROUND}</small>`;
   elements["correct-count"].textContent = String(state.score);
-  elements["score-count"].innerHTML = `${state.score} <small>点</small>`;
+  elements["score-count"].firstChild.data = state.score + " ";
 }
 
 function renderQuestion() {
@@ -137,33 +138,34 @@ function renderQuestion() {
   const isPhrase = question.level === 3;
   const isMultiSyllable = isWord || isPhrase;
   state.questionStartedAt = performance.now();
-  elements["session-label"].textContent = `第 ${number} 問 / 全 ${totalQuestions} 問`;
-  elements["question-progress"].textContent = `第 ${number} 問 / 全 ${totalQuestions} 問`;
+  ui.text(elements["session-label"], "第 {0} 問 / 全 {1} 問", number, totalQuestions);
+  ui.text(elements["question-progress"], "第 {0} 問 / 全 {1} 問", number, totalQuestions);
   elements["progress-track"].setAttribute("aria-valuenow", String(state.index));
   elements["progress-fill"].style.width = `${(state.index / totalQuestions) * 100}%`;
-  elements["game-level-label"].textContent = `LV${state.level} ${LEVEL_TITLES[state.level]}`;
-  elements["question-instruction"].textContent = isPhrase
+  const level = state.level;
+  ui.text(elements["game-level-label"], () => `LV${level} ${ui.t(LEVEL_TITLES[level])}`);
+  ui.text(elements["question-instruction"], isPhrase
     ? "このフレーズのピンインと声調は？"
     : isWord
       ? "この言葉のピンインと声調は？"
-      : "この漢字のピンインと声調は？";
+      : "この漢字のピンインと声調は？");
   elements["question-character"].textContent = question.char;
   elements["question-character"].classList.toggle("is-phrase", isPhrase);
   elements["pinyin-input"].value = "";
-  elements["pinyin-input"].placeholder = isPhrase
+  ui.attr(elements["pinyin-input"], "placeholder", isPhrase
     ? "例：da4jia1hao3 または dà jiā hǎo"
     : isWord
       ? "例：gao1xing4 または gāoxìng"
-      : "例：shu1 または shū";
-  elements["input-help"].textContent = isPhrase
+      : "例：shu1 または shū");
+  ui.text(elements["input-help"], isPhrase
     ? "「大家好」の例：da4jia1hao3 / dà jiā hǎo。各音節を続けて入力できます。"
     : isWord
       ? "二つの音節を続けて入力できます。例：gao1xing4 / gāoxìng。"
-      : "声調数字は 1〜4。声調記号での入力にも対応しています。";
+      : "声調数字は 1〜4。声調記号での入力にも対応しています。");
   elements["pinyin-input"].disabled = false;
   elements["submit-answer"].disabled = false;
   elements["next-question"].disabled = true;
-  elements["next-question"].textContent = "次の問題 →";
+  ui.text(elements["next-question"], "次の問題 →");
   elements["answer-feedback"].hidden = true;
   elements["answer-feedback"].textContent = "";
   elements["answer-feedback"].className = "feedback pinyin-feedback";
@@ -188,7 +190,7 @@ async function startGame() {
   if (state.isStarting) return;
   state.isStarting = true;
   elements["start-game"].disabled = true;
-  elements["setup-message"].textContent = "新しいゲームと学習記録を準備しています…";
+  ui.text(elements["setup-message"], "新しいゲームと学習記録を準備しています…");
   state.level = state.selectedLevel;
   state.questions = shuffle(QUESTIONS_BY_LEVEL[state.level]).slice(0, QUESTIONS_PER_ROUND);
   state.sessionId = makeId();
@@ -206,7 +208,7 @@ async function startGame() {
     elements["setup-message"].textContent = "";
   } catch (error) {
     state.recordingEnabled = false;
-    elements["setup-message"].textContent = `記録を保存できませんでした。このラウンドの記録は残りません：${error.message}`;
+    ui.text(elements["setup-message"], () => ui.t("記録を保存できませんでした。このラウンドの記録は残りません：{0}", ui.errorMessage(error.message)));
   }
   state.index = 0;
   state.score = 0;
@@ -224,7 +226,7 @@ function submitAnswer(event) {
 
   const answer = elements["pinyin-input"].value.trim();
   if (!answer) {
-    elements["answer-status"].textContent = "ピンインを入力してください。";
+    ui.text(elements["answer-status"], "ピンインを入力してください。");
     elements["pinyin-input"].focus();
     return;
   }
@@ -240,7 +242,7 @@ function submitAnswer(event) {
 
   if (isCorrect) {
     state.score += 1;
-    resolveQuestion(true, `正解！【${question.char}】のピンインは ${formattedPinyin(question)} です。`, answer);
+    resolveQuestion(true, () => ui.t("正解！【{0}】のピンインは {1} です。", question.char, formattedPinyin(question)), answer);
     return;
   }
 
@@ -248,7 +250,7 @@ function submitAnswer(event) {
     const message = hasCorrectBase
       ? "ピンインは合っていますが、声調が違います。もう一度入力してみましょう。"
       : "もう一度チャレンジしてみましょう。";
-    elements["answer-feedback"].textContent = `${message} 音声ヒントも 1 回聞けます。`;
+    ui.text(elements["answer-feedback"], () => ui.t("{0} 音声ヒントも 1 回聞けます。", ui.t(message)));
     elements["answer-feedback"].classList.add("is-wrong");
     elements["answer-feedback"].hidden = false;
     setPhase("first-wrong");
@@ -260,7 +262,7 @@ function submitAnswer(event) {
   state.audio.pause();
   elements["pinyin-input"].disabled = true;
   elements["submit-answer"].disabled = true;
-  elements["answer-feedback"].textContent = "2 回目も不正解です。ボタンを押すと正解を確認できます。";
+  ui.text(elements["answer-feedback"], "2 回目も不正解です。ボタンを押すと正解を確認できます。");
   elements["answer-feedback"].className = "feedback pinyin-feedback is-wrong";
   elements["answer-feedback"].hidden = false;
   elements["show-correct-answer"].hidden = false;
@@ -274,7 +276,7 @@ function revealCorrectAnswer() {
   const lastAttempt = state.currentAttempts[state.currentAttempts.length - 1];
   resolveQuestion(
     false,
-    `正解は ${formattedPinyin(question)} です。`,
+    () => ui.t("正解は {0} です。", formattedPinyin(question)),
     lastAttempt?.input || "",
   );
 }
@@ -298,13 +300,13 @@ function resolveQuestion(isCorrect, message, selectedPinyin) {
   };
   elements["pinyin-input"].disabled = true;
   elements["submit-answer"].disabled = true;
-  elements["answer-feedback"].textContent = message;
+  ui.text(elements["answer-feedback"], message);
   elements["answer-feedback"].className = `feedback pinyin-feedback ${isCorrect ? "is-correct" : "is-wrong"}`;
   elements["answer-feedback"].hidden = false;
   elements["show-correct-answer"].hidden = true;
-  elements["answer-status"].textContent = isCorrect ? "✓ 正解" : "次の問題で再チャレンジ！";
+  ui.text(elements["answer-status"], isCorrect ? "✓ 正解" : "次の問題で再チャレンジ！");
   elements["next-question"].disabled = true;
-  elements["next-question"].textContent = state.index + 1 === state.questions.length ? "結果を見る →" : "次の問題 →";
+  ui.text(elements["next-question"], state.index + 1 === state.questions.length ? "結果を見る →" : "次の問題 →");
   state.audio.pause();
   renderScore();
   setPhase("answered");
@@ -316,7 +318,7 @@ async function persistCurrentAnswer() {
   const answer = state.pendingAnswer;
   if (!answer || state.isSavingAnswer) return;
   if (!state.recordingEnabled || !state.sessionId) {
-    elements["answer-status"].textContent = "このラウンドの記録は保存されていません。";
+    ui.text(elements["answer-status"], "このラウンドの記録は保存されていません。");
     elements["answer-status"].className = "save-status is-error";
     elements["next-question"].disabled = false;
     return;
@@ -326,16 +328,16 @@ async function persistCurrentAnswer() {
   elements["next-question"].disabled = true;
   elements["retry-answer"].hidden = true;
   elements["retry-answer"].disabled = true;
-  elements["answer-status"].textContent = "回答を学習記録に保存しています…";
+  ui.text(elements["answer-status"], "回答を学習記録に保存しています…");
   elements["answer-status"].className = "save-status";
   try {
     await state.storage.saveAnswer(answer);
     state.pendingAnswer = null;
-    elements["answer-status"].textContent = "✓ この回答を学習記録に保存しました。";
+    ui.text(elements["answer-status"], "✓ この回答を学習記録に保存しました。");
     elements["answer-status"].className = "save-status is-ready";
     elements["next-question"].disabled = false;
   } catch (error) {
-    elements["answer-status"].textContent = `保存できませんでした：${error.message}`;
+    ui.text(elements["answer-status"], () => ui.t("保存できませんでした：{0}", ui.errorMessage(error.message)));
     elements["answer-status"].className = "save-status is-error";
     elements["retry-answer"].hidden = false;
     elements["retry-answer"].disabled = false;
@@ -370,15 +372,15 @@ async function showResult() {
   const accuracy = Math.round((state.score / totalQuestions) * 100);
   elements["progress-track"].setAttribute("aria-valuenow", String(totalQuestions));
   elements["progress-fill"].style.width = "100%";
-  elements["result-greeting"].textContent = "おつかれさま！";
+  ui.text(elements["result-greeting"], "おつかれさま！");
   elements["result-score"].innerHTML = `${state.score} <small>/ ${totalQuestions}</small>`;
   elements["result-accuracy"].innerHTML = `${accuracy}<small>%</small>`;
   elements["result-correct"].innerHTML = `${state.score} <small>/ ${totalQuestions}</small>`;
-  elements["result-message"].textContent = state.score === totalQuestions
+  ui.text(elements["result-message"], state.score === totalQuestions
     ? "🏆 全問正解！すばらしい！"
     : state.score >= 2
       ? "🎉 いい感じ！次は満点を目指そう。"
-      : "💪 音声ヒントも使いながら、もう一度練習してみよう。";
+      : "💪 音声ヒントも使いながら、もう一度練習してみよう。");
   elements["result-save-status"].textContent = "";
   elements["retry-complete"].hidden = true;
   state.audio.pause();
@@ -389,7 +391,7 @@ async function showResult() {
 async function persistCompletion() {
   if (state.completeSaved || state.isCompleting) return;
   if (!state.recordingEnabled || !state.sessionId) {
-    elements["result-save-status"].textContent = "このラウンドは学習記録に保存されていません。";
+    ui.text(elements["result-save-status"], "このラウンドは学習記録に保存されていません。");
     return;
   }
 
@@ -397,15 +399,15 @@ async function persistCompletion() {
   elements["retry-game"].disabled = true;
   elements["result-home"].disabled = true;
   elements["retry-complete"].hidden = true;
-  elements["result-save-status"].textContent = "ラウンド結果を学習記録に保存しています…";
+  ui.text(elements["result-save-status"], "ラウンド結果を学習記録に保存しています…");
   try {
     const response = await state.storage.completeSession(state.sessionId);
     const reward = response.reward ?? await window.ChaiGoMissionProgress.stageRewardMessage("pinyin", response.summary);
     state.completeSaved = true;
-    const saved = `✓ 学習記録に保存しました · ピンインゲーム ${response.summary.play_count} 回目`;
-    elements["result-save-status"].textContent = [saved, reward].filter(Boolean).join("\n");
+    const saved = () => ui.t("✓ 学習記録に保存しました · ピンインゲーム {0} 回目", response.summary.play_count);
+    ui.text(elements["result-save-status"], () => [saved(), ui.reward(reward)].filter(Boolean).join("\n"));
   } catch (error) {
-    elements["result-save-status"].textContent = `回答は保存済みですが、ラウンド結果を確定できませんでした：${error.message}`;
+    ui.text(elements["result-save-status"], () => ui.t("回答は保存済みですが、ラウンド結果を確定できませんでした：{0}", ui.errorMessage(error.message)));
     elements["retry-complete"].hidden = false;
   } finally {
     state.isCompleting = false;
@@ -417,7 +419,7 @@ async function persistCompletion() {
 function returnToReady() {
   state.audio.pause();
   setPhase("ready");
-  elements["setup-message"].textContent = `いつでも LV${state.selectedLevel} に挑戦できます。`;
+  ui.text(elements["setup-message"], "いつでも LV{0} に挑戦できます。", state.selectedLevel);
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 

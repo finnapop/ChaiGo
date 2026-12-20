@@ -1,5 +1,6 @@
 (() => {
   "use strict";
+  const ui = window.ChaiGoI18n;
 
   const account = document.getElementById("lineAccount");
   if (!account || document.documentElement.dataset.embed === "hero") return;
@@ -36,6 +37,7 @@
       <button class="account-menu__item" id="lineLogout" type="button" hidden>ログアウト</button>
     </div>`;
 
+  ui.localize(account);
   const login = document.getElementById("lineLogin");
   const userButton = document.getElementById("lineUser");
   const avatars = document.querySelectorAll("#lineAvatar, #profile-avatar");
@@ -72,9 +74,9 @@
         slot.removeAttribute("aria-label");
         continue;
       }
-      slot.title = badge.title;
+      ui.attr(slot, "title", badge.title);
       slot.setAttribute("role", "img");
-      slot.setAttribute("aria-label", badge.title);
+      ui.attr(slot, "aria-label", badge.title);
     }
     if (resultPlayer) resultPlayer.hidden = !badge;
   }
@@ -115,7 +117,7 @@
 
   const loginResult = new URLSearchParams(location.hash.slice(1)).get("line-login");
   if (usesLocalAuth && Object.hasOwn(messages, loginResult)) {
-    status.textContent = messages[loginResult];
+    ui.text(status, messages[loginResult]);
     history.replaceState(history.state, "", location.pathname + location.search);
   }
 
@@ -155,7 +157,7 @@
     if (!user) return;
     expiryTimer = setTimeout(() => {
       renderSession(null);
-      status.textContent = sessionExpired;
+      ui.text(status, sessionExpired);
     }, Math.max(0, expiresAt - Date.now()));
   }
 
@@ -183,14 +185,14 @@
       if (response.status === 401) {
         const expired = data.code === "session_expired" || (expiresAt && expiresAt <= Date.now());
         renderSession(null);
-        if (expired) status.textContent = sessionExpired;
+        if (expired) ui.text(status, sessionExpired);
       } else {
         renderSession(data);
-        if (status.textContent === sessionExpired) status.textContent = "";
+        if (ui.source(status) === sessionExpired) status.textContent = "";
       }
-      if (status.textContent === sessionUnavailable) status.textContent = "";
+      if (ui.source(status) === sessionUnavailable) status.textContent = "";
     } catch {
-      if (!request.signal.aborted && !status.textContent) status.textContent = sessionUnavailable;
+      if (!request.signal.aborted && !status.textContent) ui.text(status, sessionUnavailable);
     } finally {
       if (sessionRequest === request) sessionRequest = undefined;
     }
@@ -224,7 +226,7 @@
       status.textContent = "";
       userButton.focus();
     } catch {
-      status.textContent = "ログアウトできませんでした。もう一度お試しください。";
+      ui.text(status, "ログアウトできませんでした。もう一度お試しください。");
     } finally {
       logout.disabled = false;
     }

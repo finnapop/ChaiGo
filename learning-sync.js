@@ -53,6 +53,7 @@
       race: (action) => request({ operation: "race", action }),
       tone: game("tone"),
       pinyin: game("pinyin"),
+      grammar: game("grammar"),
       async history() {
         return (await request({ operation: "history" })).sessions;
       },

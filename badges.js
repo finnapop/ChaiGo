@@ -1,8 +1,9 @@
 (() => {
   "use strict";
+  const ui = window.ChaiGoI18n;
 
   const {
-    BADGES, checkinStreaks, gameSources, progressChannel, loadProgress,
+    BADGES, gameSources, progressChannel, loadProgress, shiftDay,
   } = window.ChaiGoMissionProgress;
   const collection = document.getElementById("badges");
   const list = document.getElementById("badge-list");
@@ -12,7 +13,7 @@
   function element(tag, className, text) {
     const item = document.createElement(tag);
     item.className = className;
-    if (text !== undefined) item.textContent = text;
+    if (text !== undefined) ui.text(item, text);
     return item;
   }
 
@@ -56,8 +57,10 @@
         radio.disabled = busy || !selectable;
         label.classList.toggle("is-unavailable", !selectable);
         label.classList.toggle("has-badge", collection ? equipped : owned);
-        label.title = badge.title + (equipped ? "（装備中）" : owned ? "（取得済み）" : collection ? "（未取得）" : "");
-        radio.setAttribute("aria-label", label.title);
+        const state = equipped ? "（装備中）" : owned ? "（取得済み）" : collection ? "（未取得）" : "";
+        const title = () => ui.t(badge.title) + ui.t(state);
+        ui.attr(label, "title", title);
+        ui.attr(radio, "aria-label", title);
       }
       const selected = available.find(({ radio }) => radio.checked)
         ?? available.find(({ badge }) => badge.id === progress.equipped)
@@ -83,8 +86,7 @@
       const artwork = element("span", "badge-art", badge.icon);
       artwork.setAttribute("aria-hidden", "true");
       artwork.style.backgroundColor = badge.color;
-      const heading = element("h3", "badge-name", badge.title.replace(/バッジ$/, ""));
-      heading.append(document.createElement("wbr"), "バッジ");
+      const heading = element("h3", "badge-name", badge.title);
       card.append(artwork, heading);
     } else {
       renderOptions = createPartnerOptions(card, select);
@@ -110,22 +112,22 @@
       card.classList.toggle("is-locked", locked);
       if (!item) {
         state.textContent = `${partners[0].cost} pt`;
-        button.textContent = !progress ? "…" : collection ? "🔒 未取得" : "取得済み";
+        ui.text(button, !progress ? "…" : collection ? "🔒 未取得" : "取得済み");
         button.disabled = true;
         button.removeAttribute("aria-label");
         return;
       }
-      state.textContent = equipped ? "✓ 装備中" : owned ? "取得済み" : `${item.cost} pt`;
+      ui.text(state, equipped ? "✓ 装備中" : owned ? "取得済み" : `${item.cost} pt`);
       const shortfall = item.cost - (progress?.balance ?? 0);
       let label = "交換する";
       if (equipped) label = "外す";
       else if (owned) label = "装備する";
       else if (locked) label = "🔒 未取得";
       else if (progress?.temporary) label = "保存不可";
-      else if (shortfall > 0) label = `あと ${shortfall} pt`;
-      button.textContent = label;
+      else if (shortfall > 0) label = () => ui.t("あと {0} pt", shortfall);
+      ui.text(button, label);
       button.disabled = !progress || busy || progress.temporary || locked || (!owned && shortfall > 0);
-      button.setAttribute("aria-label", `${item.title}　${label}`);
+      ui.attr(button, "aria-label", () => `${ui.t(item.title)} ${ui.t(label)}`);
     }
 
     return (current, pending) => {
@@ -146,11 +148,11 @@
 
   function equipFeedback(progress) {
     if (progress.outcome === "not-owned") {
-      status.textContent = "先にバッジショップで交換してください。";
+      ui.text(status, "先にバッジショップで交換してください。");
       return;
     }
     const worn = BADGES.find(({ id }) => id === progress.equipped);
-    status.textContent = worn ? `${worn.title}を装備しました。` : "バッジを外しました。";
+    ui.text(status, worn ? () => ui.t("{0}を装備しました。", ui.t(worn.title)) : "バッジを外しました。");
     window.dispatchEvent(new Event("chaigo:badge-change"));
   }
 
@@ -165,6 +167,7 @@
   let progress;
   let progressCloud;
   let sessionVersion = 0;
+  let rolloverTimer;
 
   function refresh(action) {
     const version = sessionVersion;
@@ -180,20 +183,25 @@
         progress = result.progress;
         progressCloud = cloud;
         if (progress.changed) progressChannel?.postMessage(progress.outcome ?? "updated");
-        const days = new Set([...progress.activities.values()]
-          .filter((entry) => entry.type === "checkin").map((entry) => entry.day));
-        document.getElementById("profile-streak").textContent = checkinStreaks(days, progress.today).current;
-        document.getElementById("profile-balance").textContent = progress.balance.toLocaleString("ja-JP");
-        document.getElementById("profile-stats").hidden = progress.temporary;
+        window.ChaiGoProfile.render(result);
+        clearTimeout(rolloverTimer);
+        const untilMidnight = Date.parse(shiftDay(progress.today, 1) + "T00:00:00+09:00") - Date.now();
+        rolloverTimer = setTimeout(() => refresh(), untilMidnight > 0 ? untilMidnight : 60000);
         document.getElementById("badge-count").textContent = `${progress.badges.size} / ${BADGES.length}`;
-        document.querySelector(".badge-footnote").textContent = cloud
+        ui.text(document.querySelector(".badge-footnote"), cloud
           ? "バッジとポイントはLINEアカウントに保存されます。"
-          : "バッジとポイントはこのブラウザーに保存されます。";
-        if (progress.temporary) status.textContent = "ブラウザーの保存設定を確認してください。";
+          : "バッジとポイントはこのブラウザーに保存されます。");
+        if (status.classList.contains("is-error")) {
+          status.textContent = "";
+          status.classList.remove("is-error");
+        }
+        if (progress.temporary) ui.text(status, "ブラウザーの保存設定を確認してください。");
         else if (action?.type === "equip") equipFeedback(progress);
       } catch {
         if (version !== sessionVersion) return;
-        status.textContent = "バッジの読み込み・保存ができませんでした。ページを再読み込みしてください。";
+        window.ChaiGoProfile.clear("学習データを読み込めませんでした。「記録を更新」で再読み込みできます。");
+        status.classList.add("is-error");
+        ui.text(status, "バッジの読み込み・保存ができませんでした。ページを再読み込みしてください。");
       } finally {
         render(progress, false);
       }
@@ -205,11 +213,13 @@
     progress = undefined;
     progressCloud = undefined;
     status.textContent = "";
-    document.getElementById("profile-stats").hidden = true;
+    clearTimeout(rolloverTimer);
+    window.ChaiGoProfile.clear();
     document.getElementById("badge-count").textContent = "";
     render(undefined, false);
     refresh();
   });
+  document.getElementById("refresh-records").addEventListener("click", () => refresh());
   progressChannel?.addEventListener("message", () => refresh());
   window.addEventListener("pageshow", (event) => { if (event.persisted) refresh(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });

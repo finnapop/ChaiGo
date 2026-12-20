@@ -1,18 +1,19 @@
 import { neon } from "@neondatabase/serverless";
 import tone from "../../tonegame-data.js";
 import pinyin from "../../pinyingame-data.js";
+import grammar from "../../grammar-data.js";
 import missions from "../../mission-progress.js";
 import { callbackUrl } from "./_line.js";
 import { isRaceAction, raceRoom, RaceError } from "./_race.js";
 import { weeklyBoard } from "./_weekly.js";
 import { SESSION_COOKIE, allowMethod, openCookie, readCookie, sessionKey } from "./_session.js";
 
-const { applyProgress, completedGames, formatStageReward, dayKey, BADGES, REWARDS } = missions;
-const banks = { tone, pinyin };
+const { applyProgress, gradeDailyAnswer, completedGames, formatStageReward, dayKey, BADGES, REWARDS } = missions;
+const banks = { tone, pinyin, grammar };
 const questionBanks = new Map(Object.entries(banks).map(([game, bank]) => [
   game,
   new Map(Object.values(bank.QUESTIONS_BY_LEVEL).flat().map((question) => [
-    game === "tone" ? question.id : pinyin.questionId(question), question,
+    game === "pinyin" ? pinyin.questionId(question) : question.id, question,
   ])),
 ]));
 const rewardIds = new Set([...REWARDS, ...BADGES].map(({ id }) => id));
@@ -45,10 +46,17 @@ export async function ensureLearningSchema(sql) {
     `,
     sql`ALTER TABLE chaigo_learning_accounts ADD COLUMN IF NOT EXISTS line_game jsonb`,
     sql`ALTER TABLE chaigo_learning_accounts ADD COLUMN IF NOT EXISTS race_partner text`,
+    sql`ALTER TABLE chaigo_learning_accounts ADD COLUMN IF NOT EXISTS hosted_races bigint NOT NULL DEFAULT 0`,
     sql`
       CREATE TABLE IF NOT EXISTS chaigo_weekly_races (
         week_start date PRIMARY KEY,
         heats jsonb NOT NULL
+      )
+    `,
+    sql`
+      CREATE TABLE IF NOT EXISTS chaigo_daily_rankings (
+        ranking_day date PRIMARY KEY,
+        standings jsonb NOT NULL
       )
     `,
     sql`
@@ -63,12 +71,27 @@ export async function ensureLearningSchema(sql) {
     sql`
       CREATE TABLE IF NOT EXISTS chaigo_learning_sessions (
         line_user_id text NOT NULL REFERENCES chaigo_learning_accounts(line_user_id),
-        game_type text NOT NULL CHECK (game_type IN ('tone', 'pinyin')),
+        game_type text NOT NULL CONSTRAINT chaigo_learning_sessions_game_type_v2
+          CHECK (game_type IN ('tone', 'pinyin', 'grammar')),
         session_id uuid NOT NULL,
         completed boolean NOT NULL,
         data jsonb NOT NULL,
         PRIMARY KEY (line_user_id, game_type, session_id)
       )
+    `,
+    // Earlier installations have PostgreSQL's default name for the two-game check.
+    sql`
+      DO $$
+      BEGIN
+        IF EXISTS (
+          SELECT FROM pg_constraint WHERE conrelid = 'chaigo_learning_sessions'::regclass
+            AND conname = 'chaigo_learning_sessions_game_type_check'
+        ) THEN
+          ALTER TABLE chaigo_learning_sessions
+            DROP CONSTRAINT chaigo_learning_sessions_game_type_check,
+            ADD CONSTRAINT chaigo_learning_sessions_game_type_v2 CHECK (game_type IN ('tone', 'pinyin', 'grammar'));
+        END IF;
+      END $$
     `,
   ]);
 }
@@ -146,9 +169,18 @@ function gradeAnswer(body, session, now) {
   const { answer_attempts } = body;
   requireInput(Array.isArray(answer_attempts) && answer_attempts.length >= 1 && answer_attempts.length <= 2
     && answer_attempts.every((attempt) => validText(attempt?.input, 300)));
-  const attempts = answer_attempts.map(({ input }) => ({ input, is_correct: pinyin.checkPinyin(question, input).isCorrect }));
+  const attempts = answer_attempts.map(({ input }) => game === "grammar"
+    ? grammar.gradeOrder(question, input)
+    : { input, is_correct: pinyin.checkPinyin(question, input).isCorrect });
+  requireInput(attempts.every(Boolean));
   const last = attempts.at(-1);
   requireInput((attempts.length === 2 && !attempts[0].is_correct) || (attempts.length === 1 && last.is_correct));
+  if (game === "grammar") {
+    return {
+      ...answer, prompt: question.prompt, correct_answer: question.words.join("") + question.punctuation,
+      is_correct: last.is_correct, attempts: attempts.length, answer_attempts: attempts,
+    };
+  }
   return {
     ...answer, character: question.char, correct_pinyin: pinyin.formattedPinyin(question),
     selected_pinyin: last.input, is_correct: last.is_correct, attempts: attempts.length,
@@ -191,11 +223,10 @@ async function readProgress(sql, userId, { action, includeDaily, includeHistory 
     const now = Date.now();
     const hasDaily = includeDaily !== false || ["daily", "checkin"].includes(action?.type);
     const data = account?.activities ?? [];
-    // Reject a mismatched answer type before grading the saved daily question.
+    // Reject malformed attempts before writing to the account.
     if (action?.type === "daily" && action.day === dayKey(now)) {
       const daily = data.find(({ id }) => id === `daily:${action.day}`);
-      requireInput(daily && (daily.kind === "pinyin" ? validText(action.response, 80)
-        : tone.TONE_OPTIONS.some(({ value }) => value === action.response)));
+      requireInput(daily && gradeDailyAnswer(daily, action.response, banks) !== null);
     }
     const progress = calculateProgress(data, [], action, hasDaily, now);
     if (progress.changed) {

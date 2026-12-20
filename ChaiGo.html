@@ -21,6 +21,9 @@
 
     <link rel="stylesheet" href="./navigation.css" />
     <link rel="stylesheet" href="./line-login.css" />
+    <link rel="stylesheet" href="./i18n.css" />
+    <script defer src="./translations.js"></script>
+    <script defer src="./i18n.js"></script>
     <script defer src="./navigation.js"></script>
     <script defer src="./mission-progress.js"></script>
     <script defer src="./learning-sync.js"></script>
@@ -828,6 +831,7 @@
 
       .feature-tile--tone .feature-tile__icon { background: var(--pink); }
       .feature-tile--pinyin .feature-tile__icon { background: var(--yellow); }
+      .feature-tile--grammar .feature-tile__icon { background: var(--blue); }
       .feature-tile--chat .feature-tile__icon { background: var(--mint); }
 
       .feature-tile__copy {
@@ -1040,7 +1044,7 @@
         .hero__grid { grid-template-columns: 1.15fr 0.85fr; padding: 56px 0; }
         .hero__title { font-size: clamp(42px, 4vw, 66px); }
         .hero-art__portrait { width: 78%; }
-        .learning-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .learning-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
       }
     </style>
     <link rel="stylesheet" href="./floating-vtuber.css" />
@@ -1073,6 +1077,7 @@
             <div class="nav__links">
               <a href="./tonegame_pc.html">声調ゲーム</a>
               <a href="./pinyingame_pc.html">ピンインゲーム</a>
+              <a href="./grammar.html">文法ゲーム</a>
             </div>
           </details>
           <a href="./race.html">娘レース</a>
@@ -1177,6 +1182,21 @@
             </a>
 
             <a
+              class="feature-tile feature-tile--link feature-tile--grammar"
+              id="grammar-game"
+              href="./grammar.html"
+              aria-label="文法ゲームをプレイ"
+            >
+              <span class="feature-tile__icon" aria-hidden="true">📖</span>
+              <span class="feature-tile__copy">
+                <span class="feature-tile__eyebrow">GRAMMAR GAME</span>
+                <span class="feature-tile__title">文法ゲーム</span>
+                <span class="feature-tile__description">単語カードを並べて、台湾華語の文を作ろう！</span>
+              </span>
+              <span class="feature-tile__arrow" aria-hidden="true">→</span>
+            </a>
+
+            <a
               class="feature-tile feature-tile--link feature-tile--chat"
               id="chat"
               href="https://aituber-kit-dhzs.vercel.app/"
@@ -1210,7 +1230,7 @@
 
     <footer class="footer">
       <div class="container footer__inner">
-        <a class="brand" href="#home"><span class="brand__name">チャイ語娘 <small>ChaiGo!</small></span></a>
+        <a class="brand" href="#home"><span class="brand__name" data-i18n="brand">チャイ語娘 <small>ChaiGo!</small></span></a>
         <p class="footer__small">© <span id="year"></span> ChaiGo! · 台湾華語を楽しく学ぼう</p>
       </div>
     </footer>

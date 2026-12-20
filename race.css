@@ -41,6 +41,95 @@
 .race-stats small { font-size: 18px; }
 .race .notice { margin-bottom: 12px; color: #922e46; font-size: 14px; }
 
+.race-theme {
+  margin: 0 0 16px;
+  background: white;
+  border: 2px solid var(--ink);
+  border-radius: 15px;
+  overflow: hidden;
+}
+.race-theme summary {
+  display: grid;
+  grid-template-columns: auto 1fr auto auto;
+  align-items: center;
+  gap: 8px 20px;
+  cursor: pointer;
+  padding: 12px 18px;
+  background: var(--soft-pink);
+  font-size: 14px;
+  list-style: none;
+}
+.race-theme summary::-webkit-details-marker { display: none; }
+.race-theme summary:focus-visible { outline: 3px solid var(--blue); outline-offset: -4px; }
+.race-theme summary::after {
+  content: "";
+  width: 8px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+.race-theme[open] summary::after { transform: translateY(2px) rotate(225deg); }
+#theme-name, .theme-weights strong { font-weight: 900; font-size: 16px; }
+#theme-name {
+  justify-self: start;
+  padding: 4px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 999px;
+  background: var(--pink);
+  line-height: 1.25;
+  white-space: nowrap;
+}
+.theme-weights { display: flex; align-items: center; flex-wrap: wrap; gap: 5px 16px; font-size: 13px; }
+.theme-weights span { white-space: nowrap; }
+.theme-weights .primary { font-weight: 900; background: linear-gradient(transparent 60%, #ffde61 60%); }
+#theme-badge, #room-badge { display: flex; align-items: center; gap: 5px; color: #6732b0; font-weight: 800; }
+#theme-badge { justify-content: flex-end; }
+#room-badge { justify-content: center; }
+.theme-guide { padding: 16px 18px; font-size: 13px; }
+.theme-guide a { color: inherit; text-underline-offset: 3px; }
+#score-breakdown { font-size: 16px; font-weight: 900; margin-bottom: 5px; }
+#badge-boosts { list-style: none; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px 22px; padding: 0; }
+#badge-boosts li { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 5px 8px; border-radius: 8px; }
+#badge-boosts .equipped { background: #e9ddff; }
+#badge-boosts b { margin-left: auto; color: #6732b0; }
+.weekly-details { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 0 26px 14px; }
+.weekly-details:has(#weekly-theme:empty + [hidden]) { display: none; }
+#weekly-prizes { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 13px; }
+#weekly-prizes span { padding: 3px 9px; border-radius: 8px; white-space: nowrap; font-weight: 800; }
+#weekly-prizes span:nth-of-type(1) { background: #ffec91; }
+#weekly-prizes span:nth-of-type(2) { background: #e9edf5; }
+#weekly-prizes span:nth-of-type(3) { background: #ffd8bb; }
+#room-theme { justify-content: center; margin-top: 14px; }
+#room-theme:not(:empty) { gap: 5px 9px; font-size: 12px; }
+#room-theme strong { width: 100%; }
+@media (max-width: 1000px) {
+  .race-theme summary { grid-template-columns: 1fr auto auto; gap: 6px 12px; }
+  #theme-weights { grid-area: 2 / 1 / 3 / -1; }
+  #badge-boosts { grid-template-columns: 1fr; }
+}
+@media (max-width: 730px) {
+  .race-theme summary { padding: 10px 12px; font-size: 12px; grid-template-columns: auto 1fr auto; }
+  #theme-name { padding: 3px 9px; }
+  #theme-badge { text-align: right; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; }
+  .theme-weights { font-size: 11px; gap: 3px 10px; }
+  #theme-name, .theme-weights strong, #score-breakdown { font-size: 14px; }
+  .theme-guide { padding: 12px; font-size: 12px; }
+  .weekly-details { padding: 0 14px 12px; }
+  #weekly-theme { column-gap: 6px; }
+  #weekly-prizes { font-size: 11px; gap: 4px; }
+  #weekly-prizes span { padding: 3px 5px; }
+  #weekly-theme strong { width: 100%; }
+}
+@media (min-width: 981px) and (max-width: 1149px), (max-width: 520px) {
+  .race-badge-icon { font-size: 13px; }
+}
+@media (max-width: 375px) {
+  .race-theme summary { column-gap: 5px; }
+  #theme-badge { gap: 2px; }
+  #weekly-prizes strong { width: 100%; }
+}
+
 .stadium {
   --start: 162px;
   --end: 6%;
@@ -174,6 +263,7 @@
 .placing b { padding: 2px 9px; border-radius: 8px; background: #fffb; color: var(--ink); }
 .winner .placing b { background: var(--yellow); }
 .race-controls { padding: 18px 28px 22px; min-height: 121px; justify-content: space-between; gap: 16px; }
+.race-controls#setup { background: var(--soft-pink); }
 .race-controls fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
 .race-controls legend { font-size: 14px; font-weight: 800; margin-bottom: 8px; padding: 0; }
 .race-controls legend small { font-weight: 600; color: #665f65; margin-left: 4px; }
@@ -206,7 +296,7 @@
 }
 #partners label:hover span { transform: translateY(-2px); }
 .count { height: clamp(44px, 5vw, 56px); }
-.count span { display: block; border: 2px solid; padding: 9px 15px; font-weight: 800; }
+.count span { display: block; border: 2px solid; padding: 9px 15px; background: white; font-weight: 800; }
 .count label + label span { border-left: none; }
 .count label:first-child span { border-radius: 12px 0 0 12px; }
 .count label:last-child span { border-radius: 0 12px 12px 0; }
@@ -220,7 +310,7 @@
 
 .earn { margin-top: 38px; }
 .earn h2 { font-weight: 900; font-size: 22px; }
-.earn-links { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin: 14px 0; }
+.earn-links { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; margin: 14px 0; }
 .earn-links a {
   text-decoration: none;
   border: 2px solid;
@@ -235,6 +325,7 @@
 }
 .earn-links svg { width: 48px; flex: none; background: #ffb5e5; border: 2px solid; padding: 6px; border-radius: 12px; }
 .earn-links a:nth-child(2) svg { background: #91e9f6; }
+.earn-links a:nth-child(3) svg { background: var(--mint); }
 .earn-links a:last-child svg { background: #ffe488; }
 .earn-links a::after { content: "→"; margin-left: auto; font-size: 22px; }
 .earn-links a:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px var(--ink); }
@@ -248,7 +339,7 @@
   gap: 12px;
 }
 .weekly-heading, .weekly-info, .weekly-footer { justify-content: space-between; padding: 18px 26px; }
-.weekly-heading { background: #e9ddff; border-bottom: var(--border); }
+.weekly-heading { background: var(--pink); border-bottom: var(--border); }
 .weekly h2 { font-weight: 900; line-height: 1.25; font-size: 25px; }
 .weekly h2 svg { width: 52px; }
 .weekly h2 small { display: block; font-size: 12px; letter-spacing: .14em; margin-bottom: 3px; }

@@ -1,0 +1,52 @@
+/* Anchor the island to the level selector, independent of the guide's height. */
+.game-home--tone { --game-island: url("./img/tone-island.svg"); }
+.game-home--tone .form-message:empty { min-height: 0; margin: 0; }
+.hero { padding-block: 32px 106px; }
+.setup-cell { position: relative; isolation: isolate; background: transparent; }
+.setup-cell--player::after { content: ""; }
+.setup-cell::after {
+  position: absolute;
+  z-index: -1;
+  inset: auto 0 -98px;
+  width: min(47vw, 510px);
+  aspect-ratio: 680 / 350;
+  margin-inline: auto;
+  background: var(--game-island) center top / 100% auto no-repeat;
+  pointer-events: none;
+}
+.game-home .section__head { position: relative; }
+.game-home .section__head::after {
+  content: "";
+  position: absolute;
+  top: -18px;
+  right: 24px;
+  width: min(22vw, 234px);
+  aspect-ratio: 2;
+  background: url("./img/grammar-sky.svg#clouds") center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* Anchor the companion to the viewport independently of the two game columns. */
+body[data-game-state] .floating-vtuber {
+  left: calc(env(safe-area-inset-left, 0px) + clamp(10px, 2vw, 28px));
+  right: auto;
+  z-index: 15;
+}
+@media (max-height: 800px), (max-width: 900px) {
+  body[data-game-state] .floating-vtuber__character { height: 68px; }
+}
+
+@media (max-width: 900px) {
+  .game-home, .setup-grid { width: 100%; margin-inline: auto; }
+  .hero { padding-block: 0; background: var(--yellow); }
+  .game-home .section__head { margin: 0; padding: 28px 14px 0; background: #ffb3f1; }
+  .game-home .section__head::after { top: 6px; right: 14px; width: min(27vw, 158px); }
+  .setup-cell::after { width: min(76vw, 360px); bottom: 6px; }
+  .setup-cell--player { padding-bottom: clamp(54px, 15vw, 76px); background: #ffb3f1; }
+  .setup-cell--guide { padding-bottom: 28px; }
+  body:has(.floating-vtuber) .setup-cell { padding-bottom: 80px; }
+}
+
+@media (max-width: 680px) {
+  .game-home--tone .section__head h2 { font-size: clamp(22px, 6.8vw, 29px); }
+}

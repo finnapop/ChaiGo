@@ -13,6 +13,9 @@
     <link rel="stylesheet" href="./tonegame_pc.css" />
     <link rel="stylesheet" href="./navigation.css" />
     <link rel="stylesheet" href="./line-login.css" />
+    <link rel="stylesheet" href="./i18n.css" />
+    <script defer src="./translations.js"></script>
+    <script defer src="./i18n.js"></script>
     <link rel="stylesheet" href="./mypage.css" />
     <link rel="stylesheet" href="./badges.css" />
     <script defer src="./tonegame-data.js"></script>
@@ -23,6 +26,7 @@
     <script defer src="./learning-sync.js"></script>
     <script defer src="./line-login.js"></script>
     <script defer src="./record.js"></script>
+    <script defer src="./mypage.js"></script>
     <script defer src="./badges.js"></script>
   </head>
   <body data-back-to-top>
@@ -42,6 +46,7 @@
             <div class="nav__links">
               <a href="./tonegame_pc.html">声調ゲーム</a>
               <a href="./pinyingame_pc.html">ピンインゲーム</a>
+              <a href="./grammar.html">文法ゲーム</a>
             </div>
           </details>
           <a href="./race.html">娘レース</a>
@@ -86,6 +91,69 @@
           <ul class="badge-grid" id="badge-list"></ul>
           <p class="badge-status" id="badge-status" role="status"></p>
           <p class="badge-footnote">バッジとポイントはこのブラウザーに保存されます。</p>
+        </div>
+      </section>
+
+      <section id="learning-radar" aria-labelledby="radar-title">
+        <div class="container records-container">
+          <div class="radar-heading">
+            <h2 id="radar-title">学習レーダー</h2>
+            <span class="radar-total" hidden>
+              <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="#ffd200" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+                <path d="m12 2 3.1 6.4 7 .9-5.1 5 .9 7-5.9-3.4-6 3.4 1-7-5-5 7-.9Z"/>
+              </svg>
+              累計獲得 <strong id="radar-earned"></strong> pt
+            </span>
+          </div>
+          <p id="radar-status" role="status">学習データを読み込んでいます…</p>
+          <div class="panel radar-panel" hidden>
+            <div class="radar-chart">
+              <svg id="radar-plot" viewBox="0 0 420 328" aria-hidden="true"></svg>
+            </div>
+            <dl class="radar-list">
+              <div data-axis="tone">
+                <dt>
+                  <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M3 13v6m6-11v16m7-21v26m7-21v16m6-11v6"/></svg>
+                  <span>声調</span><small>声調ゲームで獲得</small>
+                </dt>
+                <dd></dd>
+              </div>
+              <div data-axis="pinyin">
+                <dt>
+                  <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M10 6h12m1 6v14"/><circle cx="16" cy="19" r="7"/></svg>
+                  <span>ピンイン</span><small>ピンインゲームで獲得</small>
+                </dt>
+                <dd></dd>
+              </div>
+              <div data-axis="grammar">
+                <dt>
+                  <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M16 9Q10 5 3 6v18q7-1 13 3 6-4 13-3V6q-7-1-13 3v18"/></svg>
+                  <span>文法</span><small id="radar-grammar-note"></small>
+                </dt>
+                <dd></dd>
+              </div>
+              <div data-axis="streak">
+                <dt>
+                  <svg aria-hidden="true" viewBox="0 0 32 32"><path d="M16 29C5 29 2 18 8 10q1 5 4 5c4-4 5-8 3-13 6 3 9 9 8 14l3-4c5 7 0 17-10 17Z"/><path d="M12 27q-2-4 4-9 6 5 4 9"/></svg>
+                  <span>継続力</span><small id="radar-streak-note"></small>
+                </dt>
+                <dd></dd>
+              </div>
+              <div data-axis="missions">
+                <dt>
+                  <svg aria-hidden="true" viewBox="0 0 32 32"><rect x="4" y="6" width="24" height="23" rx="4"/><path d="M10 3v6m12-6v6M10 18l4 4 8-9"/></svg>
+                  <span>達成度</span><small id="radar-mission-note"></small>
+                </dt>
+                <dd></dd>
+              </div>
+            </dl>
+          </div>
+          <details class="radar-guide">
+            <summary>グラフの見方</summary>
+            <p>声調・ピンイン・文法は各100 pt、継続力は14日連続、達成度は100%で外周に届きます。点線の部分は未計測の項目を飛ばして結んでいます。</p>
+            <p>達成度は、今日を含む直近14日間にミッションに正解してチェックインした日の割合です。</p>
+            <p>累計獲得ポイントには連続チェックインのボーナスと週間レースの報酬も含まれます。バッジや特典と交換しても減りません。</p>
+          </details>
         </div>
       </section>
 

@@ -1,4 +1,7 @@
+.game-home { --game-island: url("./img/pinyin-island.svg"); }
 .game-home .section__head h1 { margin: 0; font-size: clamp(29px, 3.4vw, 42px); line-height: 1.1; }
+.form-message:empty { min-height: 0; margin: 0; }
+.level-card { min-height: 60px; padding-block: 7px; row-gap: 5px; }
 .guide-panel .panel__heading h2 { margin: 0; font-size: 21px; }
 .pinyin-guide h3 { margin: 0 0 9px; font-size: 14px; }
 .pinyin-guide__examples { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
@@ -21,21 +24,13 @@
 .pinyin-hint-row .audio-button:disabled { box-shadow: none; }
 .pinyin-feedback { margin-top: 12px; font-size: 13px; }
 #game-content:has(.pinyin-feedback.is-wrong:not([hidden])) #pinyin-input { background: var(--soft-pink); }
-.pinyin-next-row { display: flex; min-height: 54px; align-items: center; justify-content: space-between; gap: 12px; margin-top: 7px; }
-.pinyin-save-status { display: grid; min-width: 0; gap: 2px; }
-.pinyin-next-row .save-status { max-width: 36ch; }
-.pinyin-next-row .retry-link { justify-self: start; margin-top: 0; padding: 0; font-size: 11px; }
-.pinyin-next-row .btn { flex: 0 0 auto; }
-.pinyin-next-row .btn:disabled { cursor: not-allowed; }
 .inline-game .progress-track { margin-bottom: 12px; }
 
 @media (max-width: 680px) {
+  .game-home .section__head h1 { font-size: clamp(22px, 6.8vw, 29px); }
   .pinyin-question { min-height: 130px; }
   .pinyin-answer-row { align-items: stretch; }
   .pinyin-answer-row input { font-size: 16px; }
   .pinyin-answer-row .btn { padding-inline: 10px; font-size: 12px; }
   .pinyin-hint-row { align-items: flex-start; flex-direction: column; gap: 6px; }
-  .pinyin-next-row { align-items: flex-end; }
-  .pinyin-next-row .save-status { max-width: 34ch; font-size: 10px; }
-  .pinyin-next-row .btn { padding-inline: 10px; font-size: 12px; }
 }

@@ -1,0 +1,68 @@
+.language-switch {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  grid-column: 2;
+  grid-row: 1;
+  color: #68615c;
+  font: 500 12px/1 system-ui, sans-serif;
+}
+.language-switch button {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 36px;
+  padding: 0;
+  border: 0;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+.language-switch button + button::before {
+  content: "/";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  color: #aaa29b;
+  font-weight: 400;
+  pointer-events: none;
+}
+.language-switch button:hover { color: var(--ink); }
+.language-switch button[aria-pressed="true"] {
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-skip-ink: none;
+}
+.language-switch button:focus-visible { outline: 2px solid var(--blue); }
+@media (pointer: coarse), (max-width: 980px) {
+  .language-switch button { width: 28px; height: 40px; }
+}
+.topbar__inner:has(.language-switch) { grid-template-columns: minmax(0, 1fr) auto auto auto; }
+.language-switch + .topbar__account { grid-column: 3; }
+.topbar__inner .menu-toggle { grid-column: 4; }
+.topbar__inner .brand { min-width: 0; }
+html:lang(en) .level-card__copy small { white-space: normal; }
+.preview-topbar .language-switch { margin-bottom: 10px; }
+.topbar__inner .brand img { max-width: 100%; object-fit: contain; object-position: left; }
+html:lang(en) .footer .brand__name small,
+html:lang(en) body .learning-island-card__english,
+html:lang(en) body .island-card__english { display: none; }
+
+@media (min-width: 981px) {
+  .topbar__inner .nav { flex: 1; }
+  .topbar__inner .brand { max-width: 16%; }
+}
+@media (min-width: 981px) and (max-width: 1149px), (max-width: 520px) {
+  .topbar__user .user-name { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+  .topbar__user .player-badge { position: absolute; left: 18px; bottom: -4px; font-size: 13px; }
+}
+@media (max-width: 380px) {
+  .topbar__inner .topbar__user { gap: 0; padding: 3px; min-height: 40px; }
+  .topbar__inner .topbar__user::after { display: none; }
+}

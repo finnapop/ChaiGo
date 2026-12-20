@@ -1,11 +1,14 @@
-// Browser-only mock records for the pinyin game. The tone and pinyin games
-// keep separate storage formats, while tonegame_pc.js combines them for display.
-(() => {
+// Pinyin and grammar share the same round format, but keep independent browser histories.
+(function registerLocalGames() {
+  window.ChaiGoMockPinyinLearningService = createService("pinyin", "ピンイン");
+  window.ChaiGoMockGrammarLearningService = createService("grammar", "文法");
+
+function createService(gameType, label) {
   const MOCK_PLAYER = Object.freeze({
     player_id: "chaigo-test-user-001",
     nickname: "ChaiGo User",
   });
-  const STORAGE_KEY = "chaigo-pinyingame-mock-learning-v1";
+  const STORAGE_KEY = `chaigo-${gameType}game-mock-learning-v1`;
 
   function createEmptyStore() {
     return { mock_mode: true, player: { ...MOCK_PLAYER, play_count: 0 }, sessions: [] };
@@ -24,13 +27,13 @@
     try {
       store = JSON.parse(raw);
     } catch {
-      throw new Error("ピンインの Mock 記録を読み取れません。");
+      throw new Error(`${label}の記録を読み取れません。`);
     }
     if (
       store?.mock_mode !== true || store.player?.player_id !== MOCK_PLAYER.player_id ||
       !Array.isArray(store.sessions) || !Number.isInteger(store.player.play_count)
     ) {
-      throw new Error("ピンインの Mock 記録形式が正しくありません。");
+      throw new Error(`${label}の記録形式が正しくありません。`);
     }
     return store;
   }
@@ -52,7 +55,7 @@
 
   async function startSession({ session_id, level, question_ids, total_questions }) {
     if (!session_id || !Array.isArray(question_ids) || question_ids.length !== total_questions) {
-      throw new Error("ピンインゲーム場次の情報が正しくありません。");
+      throw new Error(`${label}ゲームの情報が正しくありません。`);
     }
     const store = readStore();
     const existing = store.sessions.find((session) => session.session_id === session_id);
@@ -60,7 +63,7 @@
 
     const session = {
       player_id: MOCK_PLAYER.player_id,
-      game_type: "pinyin",
+      game_type: gameType,
       session_id,
       level: Number(level),
       started_at: new Date().toISOString(),
@@ -83,7 +86,7 @@
   async function saveAnswer(answerData) {
     const store = readStore();
     const session = store.sessions.find((entry) => entry.session_id === answerData.session_id);
-    if (!session) throw new Error("このピンインゲーム場次が Mock 記録にありません。");
+    if (!session) throw new Error(`${label}ゲームの記録が見つかりません。`);
     if (session.status === "completed") throw new Error("完了済みのゲームには回答を追加できません。");
     const existing = session.answers.find((entry) => entry.question_id === answerData.question_id);
     if (existing) return { answer: clone(existing), duplicate: true };
@@ -94,7 +97,7 @@
     const answer = {
       ...answerData,
       player_id: MOCK_PLAYER.player_id,
-      game_type: "pinyin",
+      game_type: gameType,
       level: session.level,
       question_order: Number(answerData.question_order),
       is_correct: Boolean(answerData.is_correct),
@@ -112,7 +115,7 @@
   async function completeSession(session_id) {
     const store = readStore();
     const session = store.sessions.find((entry) => entry.session_id === session_id);
-    if (!session) throw new Error("このピンインゲーム場次が Mock 記録にありません。");
+    if (!session) throw new Error(`${label}ゲームの記録が見つかりません。`);
     if (session.status === "completed") return { summary: clone(session) };
     if (session.answers.length !== session.total_questions) {
       throw new Error("全ての回答が保存されるまで結果を確定できません。");
@@ -156,7 +159,7 @@
     };
   }
 
-  window.ChaiGoMockPinyinLearningService = Object.freeze({
+  return Object.freeze({
     MOCK_PLAYER,
     startSession,
     saveAnswer,
@@ -164,4 +167,5 @@
     getSessionHistory,
     getLearningStats,
   });
+}
 })();

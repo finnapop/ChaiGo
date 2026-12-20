@@ -20,6 +20,9 @@
     />
     <link rel="stylesheet" href="./navigation.css" />
     <link rel="stylesheet" href="./line-login.css" />
+    <link rel="stylesheet" href="./i18n.css" />
+    <script defer src="./translations.js"></script>
+    <script defer src="./i18n.js"></script>
     <script defer src="./navigation.js"></script>
     <script defer src="./mission-progress.js"></script>
     <script defer src="./learning-sync.js"></script>
@@ -390,6 +393,7 @@
       }
 
       .hero-art__scene {
+        container-type: inline-size;
         position: absolute;
         inset: 0;
         overflow: hidden;
@@ -430,6 +434,24 @@
         --parallax-base-y: 6px;
       }
       .hero-art__layer--title { z-index: 3; }
+      html:not(:lang(ja)) img.hero-art__layer--title,
+      html:lang(ja) .hero-art__headline { display: none; }
+      .hero-art__headline {
+        padding-top: 13%;
+        text-align: center;
+        word-spacing: .05em;
+        color: white;
+        font: 1000 10.2cqw/1.12 system-ui, sans-serif;
+        letter-spacing: -.04em;
+        -webkit-text-stroke: 1.55cqw var(--ink);
+        paint-order: stroke fill;
+        filter: drop-shadow(.6cqw 1cqw 0 #111);
+      }
+      .hero-art__headline > span { display: block; transform: rotate(-6deg); }
+      .hero-art__headline b { color: var(--yellow); }
+      .hero-art__headline strong { color: #ff4796; }
+      .hero-art__headline em { color: #30ddff; font-style: normal; }
+      html:lang(en) .hero-art__headline { font-size: 9.1cqw; }
 
       .hero-art__character-image {
         display: block;
@@ -704,17 +726,18 @@
         font-weight: 800;
       }
 
+      .about__copy .project__top { flex-wrap: wrap; }
+
       .about__line-button {
         display: inline-flex;
         width: fit-content;
-      }
-
-      .about__copy .project__top { flex-wrap: wrap; }
-
-      .about__line-button img {
-        display: block;
-        width: auto;
-        height: 36px;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 12px;
+        background: #06c755;
+        color: white;
+        border-radius: 6px;
+        font-weight: 700;
       }
 
       .contact {
@@ -1182,6 +1205,7 @@
             <div class="nav__links">
               <a href="./tonegame_pc.html">声調ゲーム</a>
               <a href="./pinyingame_pc.html">ピンインゲーム</a>
+              <a href="./grammar.html">文法ゲーム</a>
             </div>
           </details>
           <a href="./race.html">娘レース</a>
@@ -1225,6 +1249,10 @@
                   <img class="hero-art__character-image" src="./img/bg02.png" alt="" />
                 </div>
                 <img class="hero-art__layer hero-art__layer--foreground" src="./img/bg03.png" data-parallax="6" data-parallax-x="right-to-origin" data-parallax-y="up-to-origin" alt="" aria-hidden="true" />
+                <span class="hero-art__layer hero-art__layer--title hero-art__headline" data-parallax="5" aria-hidden="true">
+                  <span><b>VTuber</b> 先生と</span>
+                  <span><strong>1対1</strong> <em>リアルタイム授業</em></span>
+                </span>
                 <img class="hero-art__layer hero-art__layer--title" src="./img/bg04.png" data-parallax="5" alt="" aria-hidden="true" />
               </div>
             </a>
@@ -1271,12 +1299,12 @@
               <span class="learning-island-card__action">チャットを始める ↗</span>
             </a>
 
-            <a class="learning-island-card" href="./home-islands.html?island=grammar#islandDetail" aria-label="文法島の内容を見る">
+            <a class="learning-island-card" href="./grammar.html" aria-label="文法ゲームを始める">
               <span class="learning-island-card__icon" aria-hidden="true">📖</span>
               <h3>文法島</h3>
               <span class="learning-island-card__english">GRAMMAR ISLAND</span>
               <p>語順や文型を学び、中国語の文を組み立てる練習。</p>
-              <span class="learning-island-card__action">島の内容を見る →</span>
+              <span class="learning-island-card__action">文法ゲームを始める →</span>
             </a>
           </div>
         </div>
@@ -1290,7 +1318,7 @@
                 <div class="project__top">
                   <span class="badge">LET'S BE FRIENDS!</span>
                   <a class="about__line-button" href="https://lin.ee/6ZJv5Cn" target="_blank" rel="noopener noreferrer" aria-label="LINEでチャイ語娘を友だち追加">
-                    <img src="https://scdn.line-apps.com/n/line_add_friends/btn/ja.png" alt="友だち追加" height="36" border="0" loading="lazy" />
+                    <img src="./img/line-login-icon.png" alt="" width="24" height="24" />友だち追加
                   </a>
                 </div>
                 <h2>チャイ語娘とLINEでつながろう！</h2>
@@ -1311,7 +1339,7 @@
 
     <footer class="footer">
       <div class="container footer__inner">
-        <a class="brand" href="#home"><span class="brand__name">チャイ語娘 <small>ChaiGo!</small></span></a>
+        <a class="brand" href="#home"><span class="brand__name" data-i18n="brand">チャイ語娘 <small>ChaiGo!</small></span></a>
         <p class="footer__small">© <span id="year"></span> ChaiGo! · 台湾華語を楽しく学ぼう</p>
       </div>
     </footer>

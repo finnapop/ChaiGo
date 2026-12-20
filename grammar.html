@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48" />
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" sizes="any" />
+    <meta name="theme-color" content="#fff7ef" />
+    <meta
+      name="description"
+      content="日本語の意味に合うように単語カードを並べて、台湾華語の語順や文法を練習しよう。"
+    />
+    <title>文法チャレンジ｜チャイ語娘 ChaiGo!</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;600;700;800&family=Space+Grotesk:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./tonegame_pc.css" />
+    <link rel="stylesheet" href="./game-islands.css" />
+    <link rel="stylesheet" href="./floating-vtuber.css" />
+    <link rel="stylesheet" href="./navigation.css" />
+    <link rel="stylesheet" href="./line-login.css" />
+    <link rel="stylesheet" href="./i18n.css" />
+    <script defer src="./translations.js"></script>
+    <script defer src="./i18n.js"></script>
+    <link rel="stylesheet" href="./grammar-board.css" />
+    <link rel="stylesheet" href="./grammar.css" />
+    <script defer src="./navigation.js"></script>
+    <script defer src="./mission-progress.js"></script>
+    <script defer src="./learning-sync.js"></script>
+    <script defer src="./line-login.js"></script>
+    <script defer src="./grammar-data.js"></script>
+    <script defer src="./mockLearningService.js"></script>
+    <script defer src="./mockPinyinLearningService.js"></script>
+    <script defer src="./grammar-board.js"></script>
+    <script defer src="./grammar.js"></script>
+    <script defer src="./floating-vtuber.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="container topbar__inner">
+        <a class="brand" href="./index.html#home" aria-label="チャイ語娘 ChaiGo! ホーム">
+          <img class="brand__logo" src="./logo.png" alt="チャイ語娘 ChaiGo!" />
+        </a>
+
+        <button
+          class="menu-toggle"
+          id="menuToggle"
+          type="button"
+          aria-label="メニューを開く"
+          aria-expanded="false"
+          aria-controls="primaryNav"
+        >
+          <span></span><span></span><span></span>
+        </button>
+
+        <nav class="nav" id="primaryNav" aria-label="メインナビゲーション">
+          <a href="./vtubers.html">チャイ語娘</a>
+          <a href="https://chaigo-aituber-kit.vercel.app/" target="_blank" rel="noopener noreferrer">娘チャット</a>
+          <details class="nav__games">
+            <summary>学習ゲーム</summary>
+            <div class="nav__links">
+              <a href="./tonegame_pc.html">声調ゲーム</a>
+              <a href="./pinyingame_pc.html">ピンインゲーム</a>
+              <a href="./grammar.html" aria-current="page">文法ゲーム</a>
+            </div>
+          </details>
+          <a href="./race.html">娘レース</a>
+          <details class="nav__missions">
+            <summary>ミッション</summary>
+            <div class="nav__links">
+              <a href="./missions.html#checkin">每日チェックイン</a>
+              <a href="./mypage.html#records">学習記録</a>
+              <a href="./missions.html#points">ポイント</a>
+              <a href="./missions.html#badge-shop">バッジショップ</a>
+            </div>
+          </details>
+          <a class="nav__booking" href="https://scheduler.zoom.us/22-terf3f/chaigo" target="_blank" rel="noopener noreferrer">レッスン予約</a>
+        </nav>
+
+        <div class="topbar__account" id="lineAccount" role="group" aria-label="アカウント"></div>
+      </div>
+    </header>
+
+    <main>
+      <section class="section hero view" id="home-screen">
+        <div class="container game-home" id="game-setup">
+          <div class="section__head">
+            <div>
+              <p class="section__eyebrow">GRAMMAR GAME</p>
+              <h1>文法チャレンジ</h1>
+            </div>
+          </div>
+
+          <div class="setup-grid">
+            <div class="setup-cell setup-cell--player">
+              <section class="panel setup-panel" aria-labelledby="setup-title">
+                <div class="panel__heading">
+                  <span class="panel__icon" aria-hidden="true">🎮</span>
+                  <div>
+                    <p class="panel__eyebrow">LEVEL</p>
+                    <h2 id="setup-title">レベルを選ぶ</h2>
+                  </div>
+                </div>
+                <p class="field-note">1ラウンドは3問。各問2回目までに正解すると1点です。</p>
+                <div class="level-list" id="level-list" role="group" aria-label="レベル選択">
+                  <button class="level-card is-selected" type="button" data-level="1" aria-pressed="true">
+                    <span class="level-card__number">LV1</span>
+                    <span class="level-card__copy"><strong>基本の語順</strong><small>主語・動詞・目的語</small></span>
+                    <span class="level-card__badge">3〜4枚</span>
+                  </button>
+                  <button class="level-card" type="button" data-level="2" aria-pressed="false">
+                    <span class="level-card__number">LV2</span>
+                    <span class="level-card__copy"><strong>否定文と疑問文</strong><small>不・沒・嗎・疑問詞</small></span>
+                    <span class="level-card__badge">4〜5枚</span>
+                  </button>
+                  <button class="level-card" type="button" data-level="3" aria-pressed="false">
+                    <span class="level-card__number">LV3</span>
+                    <span class="level-card__copy"><strong>時間と場所</strong><small>いつ・どこで・どうやって</small></span>
+                    <span class="level-card__badge">5〜6枚</span>
+                  </button>
+                </div>
+                <button class="btn btn--dark btn--wide" id="start-game" type="button" disabled>
+                  <span id="start-game-label">LV1 に挑戦する</span> <span aria-hidden="true">→</span>
+                </button>
+                <p class="form-message" id="setup-message" role="status"></p>
+              </section>
+            </div>
+
+            <div class="setup-cell setup-cell--guide">
+              <section class="panel guide-panel" aria-label="文法ゲーム">
+                <div id="ready-content">
+                  <div class="panel__heading">
+                    <span class="panel__icon panel__icon--pink" aria-hidden="true">✨</span>
+                    <div>
+                      <p class="panel__eyebrow">HOW TO PLAY</p>
+                      <h2>遊び方</h2>
+                    </div>
+                  </div>
+                  <ol class="guide-list">
+                    <li><span>1</span><p><strong>日本語を読む</strong><br />台湾華語でどう言うか考えよう。</p></li>
+                    <li><span>2</span><p><strong>単語カードを並べる</strong><br />ドラッグかタップで文を作ろう。もう一度タップすると戻せます。</p></li>
+                    <li><span>3</span><p><strong>答え合わせ</strong><br />間違えても、ヒントを読んでもう一度挑戦できます。</p></li>
+                  </ol>
+                  <div class="tone-guide">
+                    <h3>例　私はパンを食べます。</h3>
+                    <div class="grammar-example">
+                      <span><b lang="zh-Hant">我</b>主語</span>
+                      <span><b lang="zh-Hant">吃</b>動詞</span>
+                      <span><b lang="zh-Hant">麵包</b>目的語</span>
+                    </div>
+                  </div>
+                  <p class="guide-note"><img src="./avatar.png" alt="" />全3問正解で5 pt。各ステージ1日1回、全ゲーム合計で1日15 ptまで。</p>
+                </div>
+
+                <div class="inline-game" id="game-content" hidden>
+                  <div class="inline-game__heading">
+                    <div>
+                      <p class="panel__eyebrow" id="game-level-label"></p>
+                      <h2>文を作ろう</h2>
+                    </div>
+                    <span class="session-chip" id="session-label"></span>
+                  </div>
+                  <div class="progress-track" id="progress-track" role="progressbar" aria-label="回答済みの問題" aria-valuemin="0" aria-valuemax="3" aria-valuenow="0">
+                    <span id="progress-fill"></span>
+                  </div>
+                  <h3 id="question-prompt" tabindex="-1"></h3>
+                  <div id="word-board"></div>
+                  <div class="feedback" id="answer-feedback" role="status" hidden></div>
+                  <div class="answer-save-row">
+                    <div>
+                      <p class="save-status" id="answer-status" role="status"></p>
+                      <button class="retry-link" id="retry-answer" type="button" hidden>保存を再試行</button>
+                    </div>
+                    <button class="btn btn--dark" id="submit-answer" type="button" disabled>答え合わせ</button>
+                    <button class="btn btn--dark" id="next-question" type="button" hidden>次の問題 →</button>
+                  </div>
+                  <div class="inline-score-rail" aria-label="現在の成績">
+                    <div class="score-card"><span>回答済み</span><strong><span id="answered-count">0</span> <small>/ 3</small></strong></div>
+                    <div class="score-card score-card--yellow"><span>正解数</span><strong id="correct-count">0</strong></div>
+                    <div class="score-card score-card--mint"><span>得点</span><strong><span id="score-count">0</span> <small>点</small></strong></div>
+                  </div>
+                </div>
+
+                <div class="inline-result" id="result-content" hidden>
+                  <div class="result-confetti" aria-hidden="true">✦</div>
+                  <p class="panel__eyebrow">ROUND COMPLETE</p>
+                  <h2 id="result-title" tabindex="-1">チャレンジ結果</h2>
+                  <div class="result-player" id="result-player" hidden><span class="player-badge" hidden></span><span id="result-name" dir="auto">ChaiGo User</span></div>
+                  <p class="result-greeting" id="result-greeting">おつかれさま！</p>
+                  <div class="result-stats">
+                    <div class="result-stat result-stat--pink"><span>得点</span><strong><span id="result-score">0</span> <small>/ 3</small></strong></div>
+                    <div class="result-stat result-stat--yellow"><span>正答率</span><strong><span id="result-accuracy">0</span><small>%</small></strong></div>
+                    <div class="result-stat result-stat--mint"><span>正解数</span><strong><span id="result-correct">0</span> <small>/ 3</small></strong></div>
+                  </div>
+                  <p class="result-message" id="result-message"></p>
+                  <p class="result-save-status" id="result-save-status" role="status" aria-live="polite"></p>
+                  <button class="retry-link" id="retry-complete" type="button" hidden>結果保存を再試行</button>
+                  <div class="result-actions">
+                    <button class="btn btn--dark" id="retry-game" type="button">もう一度チャレンジ</button>
+                    <a class="btn btn--light" href="./missions.html">ミッションを確認</a>
+                    <a class="btn btn--light" href="./mypage.html#records">学習記録を見る</a>
+                    <button class="btn btn--plain" id="result-home" type="button">レベル選択へ</button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <div class="container footer__inner">
+        <a href="./ChaiGo.html" class="footer-brand"><img src="./logo.png" alt="チャイ語娘 ChaiGo!" /></a>
+        <p>文法チャレンジ · 台湾華語を楽しく学ぼう</p>
+      </div>
+    </footer>
+  </body>
+</html>

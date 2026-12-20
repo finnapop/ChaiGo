@@ -19,9 +19,13 @@
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./tonegame_pc.css" />
+    <link rel="stylesheet" href="./game-islands.css" />
     <link rel="stylesheet" href="./floating-vtuber.css" />
     <link rel="stylesheet" href="./navigation.css" />
     <link rel="stylesheet" href="./line-login.css" />
+    <link rel="stylesheet" href="./i18n.css" />
+    <script defer src="./translations.js"></script>
+    <script defer src="./i18n.js"></script>
     <script defer src="./navigation.js"></script>
     <script defer src="./mission-progress.js"></script>
     <script defer src="./learning-sync.js"></script>
@@ -58,6 +62,7 @@
             <div class="nav__links">
               <a href="./tonegame_pc.html" aria-current="page">声調ゲーム</a>
               <a href="./pinyingame_pc.html">ピンインゲーム</a>
+              <a href="./grammar.html">文法ゲーム</a>
             </div>
           </details>
           <a href="./race.html">娘レース</a>
@@ -79,7 +84,7 @@
 
     <main>
       <section class="section hero view" id="home-screen">
-        <div class="container game-home" id="game-setup">
+        <div class="container game-home game-home--tone" id="game-setup">
           <div class="section__head">
             <div>
               <p class="section__eyebrow">READY?</p>
@@ -149,7 +154,7 @@
                     <span><b>4</b> 第四声 <small>↘</small></span>
                   </div>
                 </div>
-                <p class="guide-note"><img src="./avatar.png" alt="" />全3問正解で5 pt。各ステージ1日1回、声調・ピンイン合計で1日15 ptまで。</p>
+                <p class="guide-note"><img src="./avatar.png" alt="" />全3問正解で5 pt。各ステージ1日1回、全ゲーム合計で1日15 ptまで。</p>
               </div>
 
               <div class="inline-game" id="game-content" hidden>

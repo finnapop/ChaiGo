@@ -521,6 +521,9 @@
       }
     </style>
     <link rel="stylesheet" href="./line-login.css" />
+    <link rel="stylesheet" href="./i18n.css" />
+    <script defer src="./translations.js"></script>
+    <script defer src="./i18n.js"></script>
     <script defer src="./mission-progress.js"></script>
     <script defer src="./learning-sync.js"></script>
     <script defer src="./line-login.js"></script>
@@ -1859,7 +1862,7 @@
             "嗨！我帶你去看看！",
           ];
           pandaSpeechText = greetings[Math.floor(Math.random() * greetings.length)];
-          pandaSpeech.textContent = pandaSpeechText;
+          ChaiGoI18n.text(pandaSpeech, pandaSpeechText);
           pandaSpeech.hidden = false;
           pandaTalkUntil = performance.now() + 3600;
           pandaState = "wave";
@@ -2072,19 +2075,19 @@
           const island = islandData.find((item) => item.id === id);
           if (!island) return;
           document.getElementById("islandDetailEyebrow").textContent = island.english;
-          document.getElementById("islandDetailTitle").textContent = island.name;
-          document.getElementById("islandDetailCopy").textContent = island.description;
+          ChaiGoI18n.text(document.getElementById("islandDetailTitle"), island.name);
+          ChaiGoI18n.text(document.getElementById("islandDetailCopy"), island.description);
           const topics = document.getElementById("islandDetailTopics");
           topics.replaceChildren(...island.topics.map((topic) => {
             const item = document.createElement("li");
-            item.textContent = topic;
+            ChaiGoI18n.text(item, topic);
             return item;
           }));
           const start = document.getElementById("islandDetailStart");
           start.href = island.route;
           start.target = island.route.startsWith("http") ? "_blank" : "_self";
           start.rel = island.route.startsWith("http") ? "noopener noreferrer" : "";
-          start.setAttribute("aria-label", `開始${island.name}的學習`);
+          ChaiGoI18n.attr(start, "aria-label", () => ChaiGoI18n.t("「{0}」の学習を始める", ChaiGoI18n.t(island.name)));
           islandDetail.hidden = false;
           setHoveredIsland(id);
           hotspotLayer.querySelectorAll(".island-hotspot").forEach((button) => {

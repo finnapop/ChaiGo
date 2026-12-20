@@ -1,5 +1,5 @@
 {
   "crons": [
-    { "path": "/api/auth/weekly-race", "schedule": "0 15 * * 0" }
+    { "path": "/api/auth/weekly-race", "schedule": "0 15 * * *" }
   ]
 }

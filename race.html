@@ -6,7 +6,7 @@
     <link rel="icon" href="./favicon.ico" sizes="16x16 32x32 48x48" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" sizes="any" />
     <meta name="theme-color" content="#fff7ef" />
-    <meta name="description" content="華語娘賽跑！声調ゲームやピンインゲーム、毎日のミッションでポイントを貯めて、3〜5人の100mレースに挑戦しよう。" />
+    <meta name="description" content="華語娘賽跑！声調・ピンイン・文法ゲームや毎日のミッションでポイントを貯めて、3〜5人の100mレースに挑戦しよう。" />
     <title>チャイ語娘レース｜ChaiGo!</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -14,6 +14,9 @@
     <link rel="stylesheet" href="./tonegame_pc.css" />
     <link rel="stylesheet" href="./navigation.css" />
     <link rel="stylesheet" href="./line-login.css" />
+    <link rel="stylesheet" href="./i18n.css" />
+    <script defer src="./translations.js"></script>
+    <script defer src="./i18n.js"></script>
     <link rel="stylesheet" href="./race.css" />
     <script defer src="./navigation.js"></script>
     <script defer src="./mission-progress.js"></script>
@@ -41,6 +44,7 @@
             <div class="nav__links">
               <a href="./tonegame_pc.html">声調ゲーム</a>
               <a href="./pinyingame_pc.html">ピンインゲーム</a>
+              <a href="./grammar.html">文法ゲーム</a>
             </div>
           </details>
           <a href="./race.html" aria-current="page">娘レース</a>
@@ -72,9 +76,9 @@
                 </g>
                 <path stroke-width="3" d="M19 46h17m-21 7h11"/>
               </svg>
-              <span>チャイ語娘<em>レース</em></span>
+              <span data-i18n="brand">チャイ語娘<em>レース</em></span>
             </h1>
-            <p>学習ポイントを貯めるほど、パートナーが速く走るよ！</p>
+            <p>学習レーダーと装備バッジで速さが決まるよ！</p>
           </div>
 
           <div class="race-stats">
@@ -84,7 +88,7 @@
                 <circle cx="21" cy="20" r="18" fill="#ffdb26"/>
                 <path fill="#fffcba" d="m21 8 3.7 7.2 8 1.5-5.7 5.6 1 8-7-3.8-7 3.8 1-8-5.7-5.6 8-1.5Z"/>
               </svg>
-              <div><span>累計獲得</span><strong><span id="earned">—</span> <small>pt</small></strong></div>
+              <div><span id="score-label">レーススコア</span><strong><span id="earned">—</span> <small>pt</small></strong></div>
             </div>
             <div>
               <svg aria-hidden="true" viewBox="0 0 44 44" stroke="currentColor" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round">
@@ -97,6 +101,21 @@
         </div>
         <p class="notice" id="notice" role="status" hidden></p>
         <noscript>レースには JavaScript が必要です。</noscript>
+
+        <details class="race-theme" id="race-theme">
+          <summary>
+            <strong id="theme-name"></strong>
+            <span class="theme-weights" id="theme-weights"></span>
+            <span id="theme-badge"></span>
+          </summary>
+          <div class="theme-guide">
+            <p id="score-breakdown"></p>
+            <p>学習レーダーの各項目に今回の配点を掛けて合計します。未計測の項目は0点です。装備中のバッジは対象項目の得点だけをアップします。</p>
+            <p>練習レースのテーマは毎回変わります。レーススコアは交換用のポイントには加算されません。</p>
+            <ul id="badge-boosts"></ul>
+            <a href="./mypage.html#badges">マイバッジを見る →</a>
+          </div>
+        </details>
 
         <section class="stadium panel" aria-label="100メートル走" id="stadium" data-state="ready">
           <div class="venue">
@@ -155,7 +174,7 @@
         </section>
 
         <section class="earn" aria-labelledby="earn-title">
-          <h2 id="earn-title">ポイントを貯めてスピードアップ！</h2>
+          <h2 id="earn-title">学習レーダーを伸ばそう！</h2>
           <div class="earn-links">
             <a href="./tonegame_pc.html">
               <svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round">
@@ -169,6 +188,13 @@
               </svg>
               <div>ピンインゲーム<small>各レベルで全問正解 ＋<span data-points></span> pt</small></div>
             </a>
+            <a href="./grammar.html">
+              <svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round">
+                <rect x="4" y="7" width="12" height="10" rx="2"/><rect x="22" y="7" width="14" height="10" rx="2"/>
+                <rect x="4" y="23" width="32" height="10" rx="2"/>
+              </svg>
+              <div>文法ゲーム<small>各レベルで全問正解 ＋<span data-points></span> pt</small></div>
+            </a>
             <a href="./missions.html#checkin">
               <svg aria-hidden="true" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="5" y="8" width="30" height="27" rx="5"/><path d="M5 16h30M13 4v7M27 4v7M14 25l4 4 8-8"/>
@@ -176,7 +202,7 @@
               <div>Daily Mission<small id="bonus"></small></div>
             </a>
           </div>
-          <p>ゲームの獲得上限は合計で1日<span id="limit"></span> pt。各レベルで1日1回獲得できます。特典と交換してもスピードは変わりません。<a href="./missions.html#points">ポイントの詳細</a></p>
+          <p>ゲームの獲得上限は合計で1日<span id="limit"></span> pt。各レベルで1日1回獲得できます。交換しても学習レーダーの値は減りません。<a href="./missions.html#points">ポイントの詳細</a></p>
         </section>
 
         <section class="weekly panel" id="leaderboard" aria-labelledby="weekly-title">
@@ -197,7 +223,11 @@
           </div>
           <div class="weekly-info">
             <span id="weekly-period"></span>
-            <span>毎週月曜 0:00（日本時間）に自動開催</span>
+            <span>毎日0:00に順位更新・月曜0:00に確定（日本時間）</span>
+          </div>
+          <div class="weekly-details">
+            <div id="weekly-theme" class="theme-weights"></div>
+            <div id="weekly-prizes" hidden><strong>総合順位の報酬</strong></div>
           </div>
           <table aria-labelledby="weekly-title weekly-period">
             <thead>
@@ -205,7 +235,7 @@
                 <th scope="col">順位</th>
                 <th scope="col">パートナー</th>
                 <th scope="col">週間獲得</th>
-                <th scope="col" aria-sort="descending">累計<span>ポイント</span></th>
+                <th scope="col" id="weekly-score" aria-sort="descending">スコア</th>
                 <th scope="col" id="heat-result" hidden>組内順位</th>
               </tr>
             </thead>
@@ -214,7 +244,7 @@
           <div class="weekly-footer">
             <div>
               <p id="weekly-status" role="status">ランキングを読み込んでいます…</p>
-              <p>ポイントを獲得した週に自動参加。順位は累計ポイント順で、同点は同順位です。</p>
+              <p id="weekly-rules">学習でポイントを獲得した週に自動参加。毎週のテーマに沿ったスコアで順位が決まり、同点は同順位です。報酬は順位確定時に自動で付与されます。</p>
             </div>
             <a class="btn" id="weekly-login" href="/api/auth/line/login" hidden>LINEでログイン</a>
             <button class="btn race-start" type="button" id="replay" hidden>自分のレースを見る</button>
@@ -226,7 +256,7 @@
 
     <dialog id="room" class="panel" aria-labelledby="room-title">
       <h2 id="room-title">友だちと対戦</h2>
-      <p id="room-intro">3〜5人で一緒に走ろう！ 入室時の累計ポイントとパートナーがルーム内に表示されます。同じパートナーを選んだ場合は空いているメンバーに変わります。</p>
+      <p id="room-intro">3〜5人で対戦！ ルームごとにテーマが変わり、入室時の学習レーダーと装備バッジでスコアが決まります。パートナーが重なった場合は空いているメンバーに変わります。</p>
       <div id="login-prompt" hidden>
         <p>友だちと対戦するには、LINEでログインしてください。</p>
         <a href="/api/auth/line/login" class="btn" id="room-login">LINEでログイン</a>
@@ -242,6 +272,8 @@
       <div id="lobby" hidden>
         <p>ルーム番号を友だちに伝えよう！<br/>作成から15分間有効です。</p>
         <strong id="room-code"></strong>
+        <div id="room-theme" class="theme-weights"></div>
+        <p id="room-badge"></p>
         <ol id="members"></ol>
         <p id="waiting" role="status"></p>
         <button class="btn race-start" type="button" id="launch">スタート！</button>
