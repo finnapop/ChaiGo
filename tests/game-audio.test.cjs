@@ -1,0 +1,132 @@
+const assert = require("node:assert/strict");
+const { readFileSync } = require("node:fs");
+const { join } = require("node:path");
+const { test } = require("node:test");
+const tone = require("../tonegame-data.js");
+const pinyin = require("../pinyingame-data.js");
+
+test("the two web games share M4A files and each tone choice matches the syllable count", () => {
+  for (const level of [2, 3]) {
+    const questions = tone.QUESTIONS_BY_LEVEL[level];
+    assert.equal(questions.length, 4);
+    for (const question of questions) {
+      const word = pinyin.QUESTIONS_BY_LEVEL[level].find((q) => q.char === question.word);
+      assert.equal(question.audioUrl, word.audio);
+      assert.equal(word.audio, `./ToneGame/audio/lv${level}/${word.char}.m4a`);
+      const audio = readFileSync(join(__dirname, "..", word.audio));
+      assert.equal(audio.toString("ascii", 4, 8), "ftyp");
+      assert.ok(audio.includes("mp4a"));
+      const choices = tone.answerOptionsFor(question);
+      assert.deepEqual(choices.map(({ value }) => value), [1, 2, 3, 4]);
+      assert.equal(new Set(choices.map(({ tones }) => tones.join(""))).size, 4);
+      const expected = word.pinyin.match(/[1-4]/g).map(Number);
+      for (const choice of choices) {
+        assert.equal(choice.tones.length, expected.length);
+        if (level === 3) assert.equal(choice.label, choice.tones.join("–"));
+      }
+      assert.deepEqual(choices.find(({ value }) => value === question.answer).tones, expected);
+    }
+  }
+});
+
+test("LV3 cloud records grade the stable ID and preserve the selected phrase pattern", async () => {
+  const { runLearningOperation } = await import("../api/auth/_learning.js");
+  const session_id = "760b083a-8dcb-40a0-8a15-0c1a3ff824cd";
+  const question = tone.LV3_QUESTIONS.find((q) => q.word === "明天會下雨");
+  const sql = (parts) => {
+    if (parts.join("?").trim().startsWith("SELECT revision")) {
+      const round = {
+        session_id, level: 3, total_questions: 3, status: "started", answers: [],
+        question_ids: [question.id, "lv3-大家好", "lv3-台灣很熱"],
+      };
+      return [{ revision: 0, round, activities: [] }];
+    }
+    return [{ session_id }];
+  };
+  const submit = (selected_answer) => runLearningOperation(sql, "user", {
+    game: "tone", operation: "answer", session_id, question_id: question.id, question_order: 1,
+    selected_answer, selected_pattern: "ignored", is_correct: true,
+  });
+  for (const { value, label } of tone.shuffle(tone.answerOptionsFor(question))) {
+    const { answer } = await submit(value);
+    assert.equal(answer.is_correct, label === "2–1–4–4–3");
+    assert.equal(answer.selected_pattern, label);
+    assert.equal(answer.audio_id, "lv3/明天會下雨.m4a");
+  }
+  await assert.rejects(submit(5), { status: 400 });
+});
+
+function checkAudio(messages, level) {
+  const audio = messages.filter(({ type }) => type === "audio");
+  assert.equal(audio.length, 1);
+  const { originalContentUrl, duration } = audio[0];
+  const url = new URL(originalContentUrl);
+  assert.equal(url.protocol, "https:");
+  assert.match(originalContentUrl, /^[\x21-\x7E]+\.m4a$/);
+  const question = tone.QUESTIONS_BY_LEVEL[level].find((q) => q.audioUrl === "." + decodeURIComponent(url.pathname));
+  assert.ok(question, originalContentUrl);
+  assert.ok(Number.isInteger(duration) && duration > 0);
+  assert.equal(duration, question.durationMs);
+  return question;
+}
+
+function lineRound(play) {
+  const userId = "test-user";
+  const event = { source: { userId }, replyToken: "test-token" };
+  const games = new Map();
+  const scores = [];
+  async function send(input) {
+    let messages;
+    const handled = await play(event, input, {
+      games,
+      reply: (_, outgoing) => { messages = outgoing; },
+      stageReward: ({ level, score }) => scores.push([level, score]),
+    });
+    assert.equal(handled, true);
+    assert.ok(messages.length <= 5);
+    // Webhook requests can be served by different instances.
+    if (games.has(userId)) games.set(userId, JSON.parse(JSON.stringify(games.get(userId))));
+    return messages;
+  }
+  return { send, scores, current: () => games.get(userId) };
+}
+
+for (const level of [2, 3]) {
+  test(`LINE tone LV${level} grades the number beside the correct pattern after resuming`, async () => {
+    const { handleToneGame } = await import("../api/tonegame.js");
+    const { send, scores, current } = lineRound(handleToneGame);
+    let messages = await send(`LV${level}`);
+    const seen = new Set();
+    for (let i = 0; i < 3; i++) {
+      const question = checkAudio(messages, level);
+      seen.add(question.word);
+      const choices = messages.at(-1).text.trim().split("\n").slice(-4).map((line) => line.split(" ")[1]);
+      const options = tone.answerOptionsFor(question);
+      assert.deepEqual([...choices].sort(), options.map((o) => o.tones.join("–")).sort());
+      const correct = options.find((o) => o.value === question.answer).tones.join("–");
+      const index = choices.indexOf(correct);
+      messages = await send(String((i === 1 ? (index + 1) % 4 : index) + 1));
+      if (i === 1) assert.ok(messages[0].text.includes(correct));
+    }
+    assert.equal(seen.size, 3);
+    assert.deepEqual(scores, [[level, 2]]);
+    assert.equal(current(), undefined);
+    assert.match(messages[0].text, new RegExp(`LV${level} チャレンジ完了`));
+  });
+
+  test(`LINE pinyin LV${level} plays one matching hint after a mistake and accepts marked or numbered answers`, async () => {
+    const { handlePinyinGame } = await import("../api/pinyingame.js");
+    const { send, scores, current } = lineRound(handlePinyinGame);
+    await send(`level${level}`);
+    for (let i = 0; i < 3; i++) {
+      const word = current().questions[i];
+      assert.equal((await send("音声")).some((m) => m.type === "audio"), false);
+      await send("wrong");
+      assert.equal(checkAudio(await send("音声"), level).word, word.char);
+      assert.equal((await send("音声")).some((m) => m.type === "audio"), false);
+      await send(i % 2 ? word.pinyin : word.pinyinMarked);
+    }
+    assert.deepEqual(scores, [[level, 3]]);
+    assert.equal(current(), undefined);
+  });
+}

@@ -22,7 +22,7 @@ import { handleTTS } from "./chat_tts.js";
 import { handleRVC } from "./chat_rvc.js";
 import { uploadTTS } from "./chat_tts_blob.js";
 import { getAudioDuration } from "./chat_audio.js";
-import { readLineWebhook } from "./_line-webhook.js";
+import { readLineWebhook, replyToLine } from "./_line-webhook.js";
 import { selectedLineMode, syncLineGameEvent } from "./_line-learning.js";
 
 const userModes = new Map();
@@ -472,54 +472,4 @@ export default async function handler(req, res) {
           "Internal Server Error"
       });
   }
-}
-
-
-// ============================================================
-// LINE Reply API
-// ============================================================
-
-async function replyToLine(
-  replyToken,
-  messages
-) {
-
-  const response =
-    await fetch(
-      "https://api.line.me/v2/bot/message/reply",
-      {
-        method: "POST",
-
-        headers: {
-          "Content-Type":
-            "application/json",
-
-          "Authorization":
-            `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}`
-        },
-
-        body: JSON.stringify({
-          replyToken,
-          messages
-        })
-      }
-    );
-
-  if (!response.ok) {
-
-    const errorText =
-      await response.text();
-
-    console.error(
-      "LINE Reply API Error:",
-      response.status,
-      errorText
-    );
-
-    throw new Error(
-      `LINE Reply API failed: ${response.status}`
-    );
-  }
-
-  return response.json();
 }

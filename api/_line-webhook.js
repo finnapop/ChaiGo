@@ -20,3 +20,52 @@ export async function readLineWebhook(req, secret) {
     return { status: 400 };
   }
 }
+
+// ============================================================
+// LINE Reply API
+// ============================================================
+
+export async function replyToLine(
+  replyToken,
+  messages
+) {
+
+  const response =
+    await fetch(
+      "https://api.line.me/v2/bot/message/reply",
+      {
+        method: "POST",
+
+        headers: {
+          "Content-Type":
+            "application/json",
+
+          "Authorization":
+            `Bearer ${process.env.LINE_CHANNEL_ACCESS_TOKEN}`
+        },
+
+        body: JSON.stringify({
+          replyToken,
+          messages
+        })
+      }
+    );
+
+  if (!response.ok) {
+
+    const errorText =
+      await response.text();
+
+    console.error(
+      "LINE Reply API Error:",
+      response.status,
+      errorText
+    );
+
+    throw new Error(
+      `LINE Reply API failed: ${response.status}`
+    );
+  }
+
+  return response.json();
+}

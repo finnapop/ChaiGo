@@ -1,0 +1,36 @@
+import tone from "../tonegame-data.js";
+
+// Serve the same static files as the web games. URL encodes Chinese filenames.
+const origin = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || "chai-go.vercel.app"}`;
+const durationByPath = new Map(Object.values(tone.QUESTIONS_BY_LEVEL).flat()
+  .map(({ audioUrl, durationMs }) => [audioUrl, durationMs]));
+
+export function drawQuestions(bank, level) {
+  const count = tone.LEVELS.find(({ id }) => id === level).questionsPerRound;
+  return tone.shuffle(bank.QUESTIONS_BY_LEVEL[level]).slice(0, count).map((question) => {
+    const path = question.audioUrl ?? question.audio;
+    return { ...question, audio: new URL(path, origin).href, duration: durationByPath.get(path) };
+  });
+}
+
+export function audioMessage(question) {
+  return { type: "audio", originalContentUrl: question.audio, duration: question.duration };
+}
+
+export async function finishRound(event, game, feedback, context) {
+  const total = game.questions.length;
+  const percentage = Math.round(game.score / total * 100);
+  const result = percentage === 100 ? "🏆 全問正解！すごい！"
+    : percentage >= 66 ? "🎉 いい感じ！あと少しで満点！"
+      : "💪 大丈夫！もう一度チャレンジしてみよう！";
+  const reward = context.stageReward?.(game) ?? "";
+  context.games.delete(event.source.userId);
+  await context.reply(event.replyToken, [{
+    type: "text",
+    text: `${feedback}\n\n🎊 LV${game.level} チャレンジ完了！\n\n` +
+      `成績：${game.score} / ${total}\n正答率：${percentage}%\n\n${result}` +
+      (reward ? `\n\n${reward}` : "") +
+      `\n\nもう一度挑戦する？\n「LV${game.level}」と入力してね！💗`,
+  }]);
+  return true;
+}
