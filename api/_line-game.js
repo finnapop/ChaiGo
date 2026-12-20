@@ -4,6 +4,10 @@ import tone from "../tonegame-data.js";
 const origin = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || "chai-go.vercel.app"}`;
 const durationByPath = new Map(Object.values(tone.QUESTIONS_BY_LEVEL).flat()
   .map(({ audioUrl, durationMs }) => [audioUrl, durationMs]));
+// Persisted LINE rounds may still reference the filenames without tone digits.
+const renamedAudio = new Map(tone.LV2_QUESTIONS.map(({ word, audioUrl }) => [
+  new URL(`./ToneGame/audio/lv2/${word}.m4a`, origin).href, new URL(audioUrl, origin).href,
+]));
 
 export function drawQuestions(bank, level) {
   const count = tone.LEVELS.find(({ id }) => id === level).questionsPerRound;
@@ -14,7 +18,8 @@ export function drawQuestions(bank, level) {
 }
 
 export function audioMessage(question) {
-  return { type: "audio", originalContentUrl: question.audio, duration: question.duration };
+  const originalContentUrl = renamedAudio.get(question.audio) ?? question.audio;
+  return { type: "audio", originalContentUrl, duration: question.duration };
 }
 
 export async function finishRound(event, game, feedback, context) {

@@ -15,12 +15,16 @@ const QUESTIONS = [
   { level: 1, char: "氣", pinyin: "qi4", audio: "./ToneGame/audio/lv1/qi_04.mp3" },
 ];
 
-const LV2_QUESTIONS = [
-  { level: 2, char: "開心", pinyin: "kai1xin1", pinyinMarked: "kāixīn", audio: "./ToneGame/audio/lv2/開心.m4a" },
-  { level: 2, char: "天氣", pinyin: "tian1qi4", pinyinMarked: "tiānqì", audio: "./ToneGame/audio/lv2/天氣.m4a" },
-  { level: 2, char: "草莓", pinyin: "cao3mei2", pinyinMarked: "cǎoméi", audio: "./ToneGame/audio/lv2/草莓.m4a" },
-  { level: 2, char: "可愛", pinyin: "ke3ai4", pinyinMarked: "kě'ài", audio: "./ToneGame/audio/lv2/可愛.m4a" },
-];
+const { LV2_WORDS } = typeof module === "object" && module.exports
+  ? require("./tonegame-data.js")
+  : window.ChaiGoToneGameData;
+const LV2_QUESTIONS = LV2_WORDS.map(({ word, filename, syllables }) => ({
+  level: 2,
+  char: word,
+  pinyin: syllables.join(""),
+  pinyinMarked: syllables.map(numberToToneMark).join(/^[aoe]/.test(syllables[1]) ? "'" : ""),
+  audio: `./ToneGame/audio/lv2/${filename}`,
+}));
 
 const LV3_QUESTIONS = [
   { level: 3, char: "便利商店", pinyin: "bian4li4shang1dian4", pinyinMarked: "biàn lì shāng diàn", audio: "./ToneGame/audio/lv3/便利商店.m4a" },

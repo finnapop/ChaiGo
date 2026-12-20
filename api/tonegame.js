@@ -5,7 +5,7 @@ import { replyToLine } from "./_line-webhook.js";
 const games = new Map();
 const digits = ["1️⃣", "2️⃣", "3️⃣", "4️⃣"];
 const levelMenu = "🎧 声調チャレンジ\n\nレベルを選んでね 💗\n\n" +
-  "🟢 LV1　基本の声調\n🔵 LV2　二文字の声調\n🟣 LV3　句の声調\n🔴 LV4　上級チャレンジ（準備中）\n\n" +
+  "🟢 LV1　単音節の声調\n🔵 LV2　二音節の声調\n🟣 LV3　ステップアップ\n🔴 LV4　上級チャレンジ（準備中）\n\n" +
   "👉 「LV1」「LV2」「LV3」のどれかを入力してスタート！";
 
 function optionLabel(option) {

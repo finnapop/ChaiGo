@@ -1,7 +1,12 @@
 {
   "type": "module",
   "dependencies": {
+    "@breezystack/lamejs": "^1.2.7",
     "@neondatabase/serverless": "^1.0.0",
-    "@vercel/blob": "^2.8.0"
+    "@vercel/blob": "^2.8.0",
+    "mpg123-decoder": "^1.0.3"
+  },
+  "devDependencies": {
+    "undici": "^6.28.1"
   }
 }

@@ -152,7 +152,7 @@ function createService(gameType, label) {
       total_score: completed.reduce((sum, session) => sum + session.score, 0),
       correct_count: correctCount,
       accuracy: totalQuestions ? Math.round((correctCount / totalQuestions) * 100) : 0,
-      level_play_counts: Object.fromEntries([1, 2, 3, 4].map((level) => [
+      level_play_counts: Object.fromEntries((gameType === "grammar" ? [1, 2, 3] : [1, 2, 3, 4]).map((level) => [
         level,
         completed.filter((session) => session.level === level).length,
       ])),

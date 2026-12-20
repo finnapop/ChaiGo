@@ -1,5 +1,5 @@
 const assert = require("node:assert/strict");
-const { readFileSync } = require("node:fs");
+const { readFileSync, readdirSync } = require("node:fs");
 const { join } = require("node:path");
 const { test } = require("node:test");
 const tone = require("../tonegame-data.js");
@@ -8,24 +8,58 @@ const pinyin = require("../pinyingame-data.js");
 test("the two web games share M4A files and each tone choice matches the syllable count", () => {
   for (const level of [2, 3]) {
     const questions = tone.QUESTIONS_BY_LEVEL[level];
-    assert.equal(questions.length, 4);
+    assert.equal(questions.length, level === 2 ? 8 : 4);
+    assert.equal(pinyin.QUESTIONS_BY_LEVEL[level].length, questions.length);
+    const files = readdirSync(join(__dirname, "..", "ToneGame", "audio", `lv${level}`)).filter((file) => file.endsWith(".m4a"));
+    assert.deepEqual(questions.map((q) => q.audioId.split("/")[1]).sort(), files.sort());
     for (const question of questions) {
       const word = pinyin.QUESTIONS_BY_LEVEL[level].find((q) => q.char === question.word);
       assert.equal(question.audioUrl, word.audio);
-      assert.equal(word.audio, `./ToneGame/audio/lv${level}/${word.char}.m4a`);
+      const expected = word.pinyin.match(/[1-4]/g).map(Number);
+      const suffix = level === 2 ? expected.join("") : "";
+      assert.equal(word.audio, `./ToneGame/audio/lv${level}/${word.char}${suffix}.m4a`);
       const audio = readFileSync(join(__dirname, "..", word.audio));
       assert.equal(audio.toString("ascii", 4, 8), "ftyp");
       assert.ok(audio.includes("mp4a"));
       const choices = tone.answerOptionsFor(question);
       assert.deepEqual(choices.map(({ value }) => value), [1, 2, 3, 4]);
       assert.equal(new Set(choices.map(({ tones }) => tones.join(""))).size, 4);
-      const expected = word.pinyin.match(/[1-4]/g).map(Number);
       for (const choice of choices) {
         assert.equal(choice.tones.length, expected.length);
+        if (level === 2) assert.equal(choice.contour, choice.tones.join("–"));
         if (level === 3) assert.equal(choice.label, choice.tones.join("–"));
       }
       assert.deepEqual(choices.find(({ value }) => value === question.answer).tones, expected);
     }
+  }
+});
+
+test("LV2 accepts the numbered and marked spellings of each new word", () => {
+  const expected = [
+    ["學生", "xue2sheng1", "xuéshēng", 2460],
+    ["老師", "lao3shi1", "lǎoshī", 2600],
+    ["咖啡", "ka1fei1", "kāfēi", 2460],
+    ["再見", "zai4jian4", "zàijiàn", 2060],
+  ];
+  for (const [char, numbered, marked, duration] of expected) {
+    const word = pinyin.QUESTIONS_BY_LEVEL[2].find((q) => q.char === char);
+    assert.equal(word.pinyin, numbered);
+    assert.equal(pinyin.formattedPinyin(word), marked);
+    assert.ok(pinyin.checkPinyin(word, numbered).isCorrect);
+    assert.ok(pinyin.checkPinyin(word, marked).isCorrect);
+    const wrongTone = numbered.replace(/[1-4]/, (digit) => digit === "1" ? "2" : "1");
+    assert.deepEqual(pinyin.checkPinyin(word, wrongTone), { isCorrect: false, hasCorrectBase: true });
+    assert.equal(tone.LV2_QUESTIONS.find((q) => q.word === char).durationMs, duration);
+  }
+});
+
+test("LINE rounds started before the LV2 rename use the current audio URL", async () => {
+  const { audioMessage } = await import("../api/_line-game.js");
+  const origin = `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL || "chai-go.vercel.app"}`;
+  for (const q of tone.LV2_QUESTIONS.slice(0, 4)) {
+    const audio = new URL(`/ToneGame/audio/lv2/${q.word}.m4a`, origin).href;
+    const reply = audioMessage({ audio, duration: q.durationMs });
+    assert.equal(reply.originalContentUrl, new URL(q.audioUrl, origin).href);
   }
 });
 

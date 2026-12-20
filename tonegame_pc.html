@@ -106,23 +106,23 @@
               <div class="level-list" id="level-list" aria-label="レベル選択">
                 <button class="level-card is-selected" type="button" data-level="1" aria-pressed="true">
                   <span class="level-card__number">LV1</span>
-                  <span class="level-card__copy"><strong>基本の声調</strong><small>ma・ba・qi｜12題から3題</small></span>
+                  <span class="level-card__copy"><strong>単音節の声調</strong></span>
                   <span class="level-card__badge">プレイ可能</span>
                 </button>
                 <button class="level-card" type="button" data-level="2" disabled aria-disabled="true">
                   <span class="level-card__number">LV2</span>
-                  <span class="level-card__copy"><strong>ステップアップ</strong><small>四つの音声からランダムに3題｜声調パターン</small></span>
+                  <span class="level-card__copy"><strong>二音節の声調</strong></span>
                   <span class="level-card__badge">プレイ可能</span>
                 </button>
                 <button class="level-card" type="button" data-level="3" disabled aria-disabled="true">
                   <span class="level-card__number">LV3</span>
-                  <span class="level-card__copy"><strong>声調チャレンジ</strong><small>四段音檔からランダムに3題｜句の声調パターン</small></span>
+                  <span class="level-card__copy"><strong>ステップアップ</strong></span>
                   <span class="level-card__badge">プレイ可能</span>
                 </button>
-                <button class="level-card is-unavailable" type="button" data-level="4" disabled aria-disabled="true">
+                <button class="level-card is-unavailable" type="button" data-level="4" disabled aria-disabled="true" aria-pressed="false">
                   <span class="level-card__number">LV4</span>
-                  <span class="level-card__copy"><strong>上級チャレンジ</strong><small>題庫と音檔はありません</small></span>
-                  <span class="level-card__badge">未実装</span>
+                  <span class="level-card__copy"><strong>上級チャレンジ</strong></span>
+                  <span class="level-card__badge">準備中</span>
                 </button>
               </div>
               <button class="btn btn--dark btn--wide" id="start-game" type="button"><span id="start-game-label">LV1 に挑戦する</span> <span aria-hidden="true">→</span></button>
@@ -160,7 +160,7 @@
               <div class="inline-game" id="game-content" hidden>
                 <div class="inline-game__heading">
                   <div>
-                    <p class="panel__eyebrow" id="game-level-label">LV1 基本の声調</p>
+                    <p class="panel__eyebrow" id="game-level-label">LV1 単音節の声調</p>
                     <h2 id="game-title">声調チャレンジ</h2>
                   </div>
                   <span class="session-chip" id="session-label">第 1 題 / 共 3 題</span>

@@ -9,12 +9,17 @@ const TONE_OPTIONS = [
   { value: 4, label: "第四聲", contour: "下降", arrow: "↘", hint: "下がる声" },
 ];
 
-const LV2_ANSWER_OPTIONS = [
-  { value: 1, label: "第一聲＋第一聲", contour: "1–1", tones: [1, 1] },
-  { value: 2, label: "第一聲＋第四聲", contour: "1–4", tones: [1, 4] },
-  { value: 3, label: "第三聲＋第二聲", contour: "3–2", tones: [3, 2] },
-  { value: 4, label: "第三聲＋第四聲", contour: "3–4", tones: [3, 4] },
-];
+function tonePairs(patterns) {
+  return patterns.map((pattern, index) => {
+    const tones = Array.from(pattern, Number);
+    const label = tones.map((tone) => TONE_OPTIONS[tone - 1].label).join("＋");
+    return { value: index + 1, label, contour: tones.join("–"), tones };
+  });
+}
+
+// Preserve the original four IDs for previous rounds and learning history.
+const LV2_ANSWER_OPTIONS = tonePairs(["11", "14", "32", "34"]);
+const LV2_ADDITIONAL_OPTIONS = tonePairs(["21", "31", "14", "44"]);
 
 const QUESTIONS_PER_ROUND = 3;
 const LV2_QUESTIONS_PER_ROUND = 3;
@@ -45,12 +50,28 @@ const LV1_QUESTIONS = lv1AnswerKey.map(({ syllable, filename, answer, durationMs
   durationMs,
 }));
 
-const LV2_QUESTIONS = [
-  { word: "開心", answer: 1, durationMs: 1900 },
-  { word: "天氣", answer: 2, durationMs: 2000 },
-  { word: "草莓", answer: 3, durationMs: 1600 },
-  { word: "可愛", answer: 4, durationMs: 1840 },
-].map((question) => wordQuestion(2, question));
+// The final two digits of each LV2 filename supply the tones for both games.
+const LV2_WORDS = [
+  { filename: "開心11.m4a", syllables: ["kai", "xin"], durationMs: 1900 },
+  { filename: "天氣14.m4a", syllables: ["tian", "qi"], durationMs: 2000 },
+  { filename: "草莓32.m4a", syllables: ["cao", "mei"], durationMs: 1600 },
+  { filename: "可愛34.m4a", syllables: ["ke", "ai"], durationMs: 1840 },
+  { filename: "學生21.m4a", syllables: ["xue", "sheng"], durationMs: 2460 },
+  { filename: "老師31.m4a", syllables: ["lao", "shi"], durationMs: 2600 },
+  { filename: "咖啡11.m4a", syllables: ["ka", "fei"], durationMs: 2460 },
+  { filename: "再見44.m4a", syllables: ["zai", "jian"], durationMs: 2060 },
+].map(({ filename, syllables, durationMs }) => {
+  const [, word, pattern] = filename.match(/^(.{2})([1-4]{2})\.m4a$/u);
+  const numbered = syllables.map((syllable, i) => syllable + pattern[i]);
+  return { word, filename, durationMs, pattern, syllables: numbered };
+});
+
+const LV2_QUESTIONS = LV2_WORDS.map(({ word, filename, durationMs, pattern }) => {
+  const matches = (option) => option.tones.join("") === pattern;
+  const options = LV2_ANSWER_OPTIONS.some(matches) ? LV2_ANSWER_OPTIONS : LV2_ADDITIONAL_OPTIONS;
+  const answer = options.find(matches).value;
+  return { ...wordQuestion(2, { word, filename, durationMs, answer }), options };
+});
 
 // Keep the answer IDs stable for saved rounds. Each phrase has its own
 // distractors so every choice has one tone per spoken syllable.
@@ -66,8 +87,8 @@ const LV3_QUESTIONS = [
   })),
 }));
 
-function wordQuestion(level, { word, answer, durationMs }) {
-  const audioId = `lv${level}/${word}.m4a`;
+function wordQuestion(level, { word, answer, durationMs, filename = `${word}.m4a` }) {
+  const audioId = `lv${level}/${filename}`;
   return { id: `lv${level}-${word}`, level, word, audioId, audioUrl: `./ToneGame/audio/${audioId}`, answer, durationMs };
 }
 
@@ -77,7 +98,7 @@ const LV3_ANSWER_OPTIONS = LV3_QUESTIONS.map(({ options, answer }) => options[an
 const LEVELS = [
   {
     id: 1,
-    title: "LV1｜基本の声調",
+    title: "LV1｜単音節の声調",
     status: "available",
     questionCount: LV1_QUESTIONS.length,
     questionsPerRound: QUESTIONS_PER_ROUND,
@@ -85,15 +106,15 @@ const LEVELS = [
   },
   {
     id: 2,
-    title: "LV2｜ステップアップ",
+    title: "LV2｜二音節の声調",
     status: "available",
     questionCount: LV2_QUESTIONS.length,
     questionsPerRound: LV2_QUESTIONS_PER_ROUND,
-    description: "四つの音声から毎回ランダムに三題出題し、二文字語の声調の組み合わせを聞き分けます。",
+    description: "八つの音声から毎回ランダムに三題出題し、二文字語の声調の組み合わせを聞き分けます。",
   },
   {
     id: 3,
-    title: "LV3｜声調チャレンジ",
+    title: "LV3｜ステップアップ",
     status: "available",
     questionCount: LV3_QUESTIONS.length,
     questionsPerRound: LV3_QUESTIONS_PER_ROUND,
@@ -104,7 +125,7 @@ const LEVELS = [
     title: "LV4｜上級チャレンジ",
     status: "incomplete",
     questionCount: 0,
-    description: "現在、題庫と音檔はありません。",
+    description: "準備中",
   },
 ];
 
@@ -148,6 +169,7 @@ const toneGameData = Object.freeze({
   LV2_QUESTIONS_PER_ROUND,
   LV3_QUESTIONS_PER_ROUND,
   LV1_QUESTIONS,
+  LV2_WORDS,
   LV2_QUESTIONS,
   LV3_QUESTIONS,
   QUESTIONS_BY_LEVEL,

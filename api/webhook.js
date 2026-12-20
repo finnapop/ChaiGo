@@ -11,7 +11,7 @@
 //
 // Chat 模式支援：
 // 📝 文字 → Dify → 文字
-// 🎤 語音 → STT → Dify → TTS → RVC → LINE Audio
+// 🎤 語音 → STT → Dify → TTS → 選用 RVC → LINE Audio
 // ============================================================
 
 import { handleToneGame } from "./tonegame.js";
@@ -19,13 +19,29 @@ import { handlePinyinGame } from "./pinyingame.js";
 import { handleChat } from "./chat.js";
 import { handleSTT } from "./chat_stt.js";
 import { handleTTS } from "./chat_tts.js";
-import { handleRVC } from "./chat_rvc.js";
 import { uploadTTS } from "./chat_tts_blob.js";
-import { getAudioDuration } from "./chat_audio.js";
+import { prepareLineAudio } from "./chat_audio.js";
 import { readLineWebhook, replyToLine } from "./_line-webhook.js";
 import { selectedLineMode, syncLineGameEvent } from "./_line-learning.js";
 
 const userModes = new Map();
+
+async function createVoiceReply(event) {
+  const text = await handleSTT(event);
+  const MAX_INPUT_LENGTH = 100;
+  if (text.length > MAX_INPUT_LENGTH) {
+    return {
+      type: "text",
+      text: "ちょっと長かったみたい💦\nもう少し短く話してみてね～！"
+    };
+  }
+
+  const reply = await handleChat(event, text);
+  const ttsAudio = await handleTTS(reply);
+  const { buffer, duration } = await prepareLineAudio(ttsAudio);
+  const originalContentUrl = await uploadTTS(buffer);
+  return { type: "audio", originalContentUrl, duration };
+}
 
 export default async function handler(req, res) {
 
@@ -70,7 +86,7 @@ export default async function handler(req, res) {
       // ↓
       // TTS
       // ↓
-      // RVC
+      // RVC（選用，失敗時保留原始 TTS）
       // ↓
       // Blob
       // ↓
@@ -100,140 +116,19 @@ export default async function handler(req, res) {
           continue;
         }
 
+        let voiceReply;
         try {
-
-          // --------------------------------------------------
-          // 🎤 LINE Audio → STT
-          // --------------------------------------------------
-
-          const text =
-            await handleSTT(event);
-
-          console.log(
-            "STT text:",
-            text
-          );
-
-          const MAX_INPUT_LENGTH = 100;
-
-          if (text.length > MAX_INPUT_LENGTH) {
-
-            await replyToLine(
-              event.replyToken,
-              [
-                {
-                  type: "text",
-                  text:
-                    "ちょっと長かったみたい💦\n" +
-                    "もう少し短く話してみてね～！"
-                }
-              ]
-            );
-
-            continue;
-          }
-
-          // --------------------------------------------------
-          // 🤖 STT → Dify
-          // --------------------------------------------------
-
-          const reply =
-            await handleChat(
-              event,
-              text
-            );
-
-          console.log(
-            "Dify reply:",
-            reply
-          );
-
-          // --------------------------------------------------
-          // 🔊 Dify → OpenAI TTS
-          // --------------------------------------------------
-
-          const audioBuffer =
-            await handleTTS(reply);
-
-          console.log(
-            "[Voice Chat] TTS generated:",
-            audioBuffer.length,
-            "bytes"
-          );
-
-          // ==================================================
-          // 🔊 OpenAI TTS → ChaiGo RVC
-          // ==================================================
-
-          const rvcBuffer =
-            await handleRVC(
-              audioBuffer
-            );
-
-          console.log(
-            "[Voice Chat] RVC generated:",
-            rvcBuffer.length,
-            "bytes"
-          );
-
-          // ==================================================
-          // ☁️ RVC WAV → Vercel Blob
-          // ==================================================
-
-          const audioUrl =
-            await uploadTTS(
-              rvcBuffer
-            );
-
-          // --------------------------------------------------
-          // ⏱ 取得 RVC 音檔長度
-          // --------------------------------------------------
-
-          const duration =
-            await getAudioDuration(
-              rvcBuffer
-            );
-
-          // --------------------------------------------------
-          // 🔊 LINE Audio Reply
-          // --------------------------------------------------
-
-          await replyToLine(
-            event.replyToken,
-            [
-              {
-                type: "audio",
-                originalContentUrl:
-                  audioUrl,
-                duration:
-                  duration
-              }
-            ]
-          );
-
+          voiceReply = await createVoiceReply(event);
         } catch (error) {
-
-          console.error(
-            "Voice Chat Error:",
-            error
-          );
-
-          // --------------------------------------------------
-          // 發生錯誤時，至少回傳文字
-          // --------------------------------------------------
-
-          await replyToLine(
-            event.replyToken,
-            [
-              {
-                type: "text",
-                text:
-                  "ごめんね💦 音声の返信をうまく作れなかったみたい…"
-              }
-            ]
-          );
+          console.error("Voice Chat Error:", error);
+          voiceReply = {
+            type: "text",
+            text: "ごめんね💦 音声の返信をうまく作れなかったみたい…"
+          };
         }
 
+        // LINE reply tokens are single-use. Finish all fallbacks before sending.
+        await replyToLine(event.replyToken, [voiceReply]);
         continue;
       }
 

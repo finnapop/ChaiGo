@@ -17,8 +17,9 @@ const elements = Object.fromEntries(
   ].map((id) => [id, document.getElementById(id)]),
 );
 
-function toneLabel(tone, level = 1) {
-  const options = toneGameData.ANSWER_OPTIONS_BY_LEVEL[level] || toneGameData.TONE_OPTIONS;
+function toneLabel(tone, level = 1, questionId) {
+  const question = toneGameData.QUESTIONS_BY_LEVEL[level]?.find((entry) => entry.id === questionId);
+  const options = question?.options ?? toneGameData.ANSWER_OPTIONS_BY_LEVEL[level] ?? toneGameData.TONE_OPTIONS;
   const option = options.find((entry) => entry.value === Number(tone));
   return option ? `${ui.t(option.label)} (${ui.t(option.contour)})` : "—";
 }
@@ -100,8 +101,8 @@ function renderSession(session) {
     } else {
       prompt.append(`${answer.question_id} · ${answer.audio_id}`);
       detail = () => ui.t("選択 {0} · 正解 {1}",
-        answer.selected_pattern ?? toneLabel(answer.selected_answer, answer.level),
-        toneLabel(answer.correct_answer, answer.level));
+        answer.selected_pattern ? ui.t(answer.selected_pattern) : toneLabel(answer.selected_answer, answer.level),
+        toneLabel(answer.correct_answer, answer.level, answer.question_id));
     }
     ui.text(response, () => `${answer.is_correct ? "○" : "×"} ${detail()} · ${answer.response_time_ms} ms · ${prettyDate(answer.answered_at)}`);
     item.append(prompt, response);
@@ -159,9 +160,11 @@ async function loadHistory() {
         const label = document.createElement("span");
         ui.text(label, gameType === "tone" ? LEVEL_TITLES[level] : () => `${ui.t(GAME_LABELS[gameType])} LV${level}`);
         const count = document.createElement("strong");
-        ui.text(count, "{0} 回", completed.filter((session) =>
+        const plays = completed.filter((session) =>
           (session.game_type || "tone") === gameType && session.level === level,
-        ).length);
+        ).length;
+        if (level === 4 && !plays) ui.text(count, "準備中");
+        else ui.text(count, "{0} 回", plays);
         item.append(label, count);
         return item;
       }),
