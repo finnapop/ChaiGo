@@ -2,6 +2,12 @@
 
 ## 目前的回覆方式
 
+LINE 語音先經 STT 辨識，再由 Dify 產生答覆。伺服器用 [Realtime WebSocket](https://developers.openai.com/api/docs/guides/voice-websockets?voice-api=realtime) 呼叫 `gpt-realtime-2.1-mini`，使用 `coral` 朗讀 Dify 全文，保留台灣華語提示。每則語音使用獨立連線。模型會依照指示朗讀，實際語氣與發音可能和舊版有差異。
+
+新版沿用 Vercel 的 `OPENAI_API_KEY`，請確認該專案有權使用新模型。根據 [OpenAI 棄用公告](https://developers.openai.com/api/docs/deprecations)，原本的 `gpt-4o-mini-tts` 將於 2027 年 1 月 6 日停止服務。新版程式已移除對舊 Speech 端點的依賴。
+
+[Realtime 事件](https://developers.openai.com/api/docs/guides/realtime-conversations) 傳回 24 kHz、單聲道、16-bit PCM。程式依序接收 `response.output_audio.delta`，確認音訊及整個回覆成功完成後，使用 `@breezystack/lamejs` 在伺服器編碼成 128 kbps MP3。每次最多等待 Realtime 30 秒。若連線失敗、逾時或回覆不完整，會捨棄片段，改用 Dify 已產生的文字回覆。
+
 `RVC_ENABLED` 未設定或為 `false` 時，LINE 直接使用 OpenAI TTS。只有小寫的 `true` 才會嘗試轉換。保留原本的 LINE、STT、OpenAI、Dify 與公開 [Vercel Blob](https://vercel.com/docs/vercel-blob/using-blob-sdk) 設定即可。
 
 | 來源 | Blob 副檔名 | Content-Type | LINE 時長 |
@@ -49,7 +55,9 @@ printf 'X-API-Key: %s\n' "$(cat "$HOME/.config/chaigo/rvc-api-key")" |
 
 ## 使用固定的 Cloudflare Tunnel
 
-1. 使用已加入 Cloudflare 的網域，在 [Cloudflare 建立具名 Tunnel](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/get-started/create-remote-tunnel/)，依儀表板指示在 Mac 連接 `cloudflared`。
+[Quick Tunnel](https://developers.cloudflare.com/tunnel/get-started/quick-tunnels/) 每次建立都會更換主機名。長期使用 Mac 上的 RVC，建議建立固定主機名並保留 API Key 驗證。只使用 OpenAI 語音時，Vercel 會直接連線 OpenAI，無需 Cloudflare Tunnel。
+
+1. 使用已加入 Cloudflare 的網域，在 [Cloudflare 建立具名 Tunnel](https://developers.cloudflare.com/tunnel/get-started/)，依儀表板指示在 Mac 連接 `cloudflared`。
 2. 建立 Published application route，將自己的固定主機名，例如 `rvc.example.com`，指向 `http://127.0.0.1:8000`。僅公開 API，勿將 WebUI 一併公開。確認 HTTPS 網址的 `/convert` 未帶金鑰時回傳 401，帶正確金鑰時可取得 M4A。測試前請確認網域是自己管理的固定網址。
 3. 要在重啟後自動恢復，需安排 `cloudflared` 與 RVC API 各自啟動。可依 Tunnel 管理方式設定 [macOS 的 cloudflared 服務](https://developers.cloudflare.com/cloudflare-one/networks/connectors/cloudflare-tunnel/do-more-with-tunnels/local-management/as-a-service/macos/)，並用登入使用者的 LaunchAgent 啟動 RVC。記得讓服務的 PATH 包含 `/opt/homebrew/bin`，才能找到 FFmpeg。Mac 睡眠、關機或斷線時，LINE 會使用原始 TTS。
 4. 可另外在 Cloudflare 對 `/convert` 設定速率限制。若加上 [Cloudflare Access 服務權杖](https://developers.cloudflare.com/cloudflare-one/access-controls/service-credentials/service-tokens/)，需另外在 LINE 伺服器加入對應的 Access 請求標頭。目前程式使用自訂的 `X-API-Key`。
@@ -65,7 +73,7 @@ LINE Bot 會在伺服器端讀取 `process.env.RVC_API_URL`。本機 RVC 的設�
 | `RVC_API_KEY` | 與 Mac 相同的金鑰。使用敏感變數，僅透過請求標頭 `X-API-Key` 傳送 |
 | `RVC_TIMEOUT_MS` | 選填，預設 20000，最高 30000 毫秒 |
 
-1. 請一併部署更新的 `api/` 程式和相依套件清單，包含新增的 `api/_chat-errors.js`。沿用原本的 `/api/webhook`。先保留 `RVC_ENABLED=false`，直到 Mac 與 Tunnel 測試成功。
+1. 請一併部署 `api/chat_tts.js`、`api/webhook.js`、`api/package.json` 和 `api/package-lock.json`，確認已安裝 `ws` 和 `@breezystack/lamejs`。沿用原本的 `/api/webhook`。首次驗收可先設 `RVC_ENABLED=false`，在 LINE 測試短語音並確認 `source=tts`。若只收到 Dify 文字，請檢查日誌中的 `REALTIME_*` 錯誤代碼和 OpenAI 專案權限。
 2. 在 Mac 執行 `pbcopy < ~/.config/chaigo/rvc-api-key`，直接貼入 Vercel 的 `RVC_API_KEY`。若 Mac 是使用自訂環境變數啟動，請改用該值。確認貼上後可執行 `pbcopy < /dev/null` 清空剪貼簿。
 3. 確認網址正確，設定 `RVC_ENABLED=true`，再[重新部署以套用環境變數](https://vercel.com/docs/environment-variables/managing-environment-variables)。在 LINE 點「AI聊天」或輸入 `チャット START！`，傳一段短語音，並在 Vercel Logs 搜尋 `[Voice Chat] Audio uploaded`。
 4. 要停用 RVC 時，將 `RVC_ENABLED` 改回 `false` 並重新部署。收到 webhook 後，RVC 最多使用前 50 秒內剩餘的時間，保留時間給 Blob 和 [LINE 回覆](https://developers.line.biz/en/reference/messaging-api/#send-reply-message)。
@@ -80,14 +88,14 @@ LINE Bot 會在伺服器端讀取 `process.env.RVC_API_URL`。本機 RVC 的設�
 | `fallback` | 原始 MP3 | 已啟用 RVC，因錯誤或時間不足而改用 TTS |
 | `tts` | 原始 MP3 | 未啟用 RVC，不發送轉換請求 |
 
-若為 `fallback`，另看 `reason`。例如 `ENOTFOUND` 表示無法解析網域，`RVC_HTTP_401` 代表金鑰驗證失敗，`RVC_HTTP_503` 可能是服務忙碌，`RVC_TIMEOUT` 代表請求逾時，`RVC_TIME_BUDGET` 表示前面處理已耗盡可用的轉換時間。錯誤頁、空檔、舊版 WAV 或無效 M4A 都會使用原始 MP3。若 OpenAI 未提供有效 MP3 或 Blob 上傳失敗，則沿用文字錯誤回覆。
+若為 `fallback`，另看 `reason`。例如 `ENOTFOUND` 表示無法解析網域，`RVC_HTTP_401` 代表金鑰驗證失敗，`RVC_HTTP_503` 可能是服務忙碌，`RVC_TIMEOUT` 代表請求逾時，`RVC_TIME_BUDGET` 表示前面處理已耗盡可用的轉換時間。錯誤頁、空檔、舊版 WAV 或無效 M4A 都會使用原始 MP3。若在合成後發現 MP3 無效或 Blob 上傳失敗，則沿用文字錯誤回覆。
 
 ## LINE Bot 自動測試
 
-在 ChaiGo 專案根目錄執行。測試模擬外部 API，不會傳送真實訊息。
+在 ChaiGo 專案根目錄執行。測試使用記憶體中的 WebSocket 模擬 Realtime 事件，會實際編碼及解碼 MP3。測試不會呼叫付費 API 或傳送 LINE 訊息。
 
 ```sh
 npm ci --prefix api
-node --test tests/line-voice.test.cjs
+node --test tests/realtime-tts.test.cjs tests/line-voice.test.cjs
 node --test tests/*.test.cjs
 ```

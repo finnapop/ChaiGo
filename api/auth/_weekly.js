@@ -33,7 +33,10 @@ async function entrants(sql, week, now = week + WEEK - 1) {
              WHERE (entry->>'type' = 'checkin' AND entry->>'day' >= ${earliestStamp})
                 OR entry->>'type' = 'reward'
            ), '[]'::jsonb) AS activities
-    FROM chaigo_learning_accounts CROSS JOIN LATERAL jsonb_array_elements(activities) AS entry
+    FROM chaigo_learning_accounts CROSS JOIN LATERAL jsonb_array_elements(activities) AS saved
+    CROSS JOIN LATERAL (
+      SELECT CASE WHEN saved->>'importedDay' > ${today} THEN saved->'beforeImport' ELSE saved END AS entry
+    ) AS snapshot
     WHERE (entry->>'day' <= ${today} AND entry->>'type' IS DISTINCT FROM 'race-prize'
            AND ((entry->>'points')::int > 0 OR entry->>'type' = 'checkin'))
        OR (entry->>'type' = 'reward' AND (entry->>'equipped' = 'true'

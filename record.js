@@ -180,7 +180,7 @@ async function loadHistory() {
       elements["history-list"].replaceChildren(...sessions.map(renderSession));
     }
     ui.text(elements["records-message"], cloud
-      ? "LINEアカウントに保存した学習記録です。ログイン前の記録は、保存したブラウザーでログアウトすると確認できます。"
+      ? "LINEアカウントに保存した学習記録です。"
       : "このブラウザーに保存された声調・ピンイン・文法ゲームの記録です。");
   } catch (error) {
     if (request !== historyRequest) return;
@@ -194,6 +194,9 @@ elements["refresh-records"].addEventListener("click", loadHistory);
 window.addEventListener("chaigo:session-change", () => {
   clearHistory();
   loadHistory();
+});
+window.ChaiGoMissionProgress.progressChannel?.addEventListener("message", (event) => {
+  if (event.data === "imported") loadHistory();
 });
 window.addEventListener("pageshow", (event) => { if (event.persisted) loadHistory(); });
 loadHistory();

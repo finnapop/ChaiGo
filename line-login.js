@@ -83,7 +83,7 @@
 
   if (window.ChaiGoMissionProgress) {
     window.ChaiGoMissionProgress.progressChannel?.addEventListener("message", (event) => {
-      if (event.data === "equipped") refreshBadge();
+      if (event.data === "equipped" || event.data === "imported") refreshBadge();
     });
     window.addEventListener("chaigo:badge-change", refreshBadge);
     window.addEventListener("chaigo:session-change", refreshBadge);
@@ -105,6 +105,7 @@
   let sessionCheck;
   let currentSession = usesLocalAuth ? undefined : null;
   let renderedAccount;
+  let guestImport;
 
   window.ChaiGoLineSession = {
     async read() {
@@ -149,9 +150,20 @@
     avatars.forEach((avatar) => setAvatar(avatar, user?.pictureUrl || defaultAvatar));
 
     if (changedAccount) {
+      guestImport?.abort();
       setMenuOpen(false);
       if (menuHadFocus) userButton.focus();
       if (wasRendered) window.dispatchEvent(new Event("chaigo:session-change"));
+      if (user && window.ChaiGoLearningSync && window.ChaiGoMissionProgress) {
+        guestImport = new AbortController();
+        const { signal } = guestImport;
+        import("./guest-import.js").then(({ offerGuestImport }) => offerGuestImport(user, signal))
+          .catch(() => {
+            if (!signal.aborted && location.pathname === myPage.pathname) {
+              ui.text(status, "この端末の学習記録を確認できませんでした。ページを再読み込みしてください。");
+            }
+          });
+      }
     }
 
     if (!user) return;

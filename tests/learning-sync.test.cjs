@@ -32,7 +32,12 @@ test("a guest selects browser storage, and an account cannot reuse another accou
   });
   user = { userId: "account-b" };
   await assert.rejects(accountA.tone.completeSession("round-a"), /アカウントが変わりました/);
+  await assert.rejects(accountA.importGuest({ sessions: [] }), /アカウントが変わりました/);
   assert.equal(requests.length, 1);
+  const accountB = await window.ChaiGoLearningSync.current();
+  await accountB.guestImportStatus();
+  assert.deepEqual(JSON.parse(requests[1].body), { operation: "guestImportStatus" });
+  assert.equal(requests[1].headers["X-Chaigo-Account"], "account-b");
 });
 
 test("the learning endpoint checks the signed session, origin and account before using the database", async () => {

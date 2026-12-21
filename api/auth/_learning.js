@@ -5,6 +5,7 @@ import grammar from "../../grammar-data.js";
 import missions from "../../mission-progress.js";
 import { callbackUrl } from "./_line.js";
 import { isRaceAction, raceRoom, RaceError } from "./_race.js";
+import { mergeGuestProgress } from "./_guest.js";
 import { weeklyBoard } from "./_weekly.js";
 import { SESSION_COOKIE, allowMethod, openCookie, readCookie, sessionKey } from "./_session.js";
 
@@ -46,6 +47,9 @@ export async function ensureLearningSchema(sql) {
     `,
     sql`ALTER TABLE chaigo_learning_accounts ADD COLUMN IF NOT EXISTS line_game jsonb`,
     sql`ALTER TABLE chaigo_learning_accounts ADD COLUMN IF NOT EXISTS race_partner text`,
+    sql`ALTER TABLE chaigo_learning_accounts ADD COLUMN IF NOT EXISTS guest_import_id uuid`,
+    sql`CREATE UNIQUE INDEX IF NOT EXISTS chaigo_guest_import_owner
+        ON chaigo_learning_accounts (guest_import_id) WHERE guest_import_id IS NOT NULL`,
     sql`ALTER TABLE chaigo_learning_accounts ADD COLUMN IF NOT EXISTS hosted_races bigint NOT NULL DEFAULT 0`,
     sql`
       CREATE TABLE IF NOT EXISTS chaigo_weekly_races (
@@ -117,7 +121,12 @@ function validateOperation(body) {
     return requireInput(body.partnerId === undefined || BADGES.some((badge) => badge.partnerId === body.partnerId));
   }
   if (operation === "race") return requireInput(isRaceAction(action));
-  if (operation === "history") return;
+  if (operation === "history" || operation === "guestImportStatus") return;
+  if (operation === "importGuest") {
+    return requireInput(typeof body.sourceId === "string" && uuidPattern.test(body.sourceId)
+      && Array.isArray(body.sessions) && Array.isArray(body.daily) && Array.isArray(body.rewards)
+      && (body.sessions.length || body.daily.length));
+  }
   if (operation === "progress") {
     if (action === undefined) return;
     requireInput(action && typeof action === "object");
@@ -188,6 +197,15 @@ function gradeAnswer(body, session, now) {
     selected_pinyin: last.input, is_correct: last.is_correct, attempts: attempts.length,
     answer_attempts: attempts, hint_used: Boolean(body.hint_used),
   };
+}
+
+function finishRound(round, now) {
+  requireInput(round.answers.length === round.total_questions);
+  const correct = round.answers.filter(({ is_correct }) => is_correct).length;
+  Object.assign(round, {
+    status: "completed", completed_at: new Date(now).toISOString(), score: correct, correct_count: correct,
+    wrong_count: round.total_questions - correct, accuracy: Math.round(correct * 100 / round.total_questions),
+  });
 }
 
 export function calculateProgress(activities, games, action, includeDaily, now) {
@@ -288,13 +306,8 @@ async function updateRound(sql, userId, body) {
     } else {
       const completed = round.status === "completed";
       if (!completed) {
-        requireInput(round.answers.length === round.total_questions);
-        const correct = round.answers.filter(({ is_correct }) => is_correct).length;
-        Object.assign(round, {
-          status: "completed", completed_at: new Date(now).toISOString(), score: correct, correct_count: correct,
-          wrong_count: round.total_questions - correct, accuracy: Math.round(correct * 100 / round.total_questions),
-          play_count: account.play_count + 1,
-        });
+        finishRound(round, now);
+        round.play_count = account.play_count + 1;
       }
       const progress = calculateProgress(activities, completed ? [] : completedGames(game, [round]), undefined, false, now);
       result = { summary: round, reward: formatStageReward(game, round, progress) };
@@ -322,8 +335,102 @@ async function updateRound(sql, userId, body) {
   throw new LearningError(409, "学習記録が更新されました。もう一度お試しください。");
 }
 
+// Only answer inputs and dates cross the guest/account boundary. The server
+// supplies the question data and grades the answers just as it does during play.
+function readGuestRecords(body, now) {
+  const sessions = new Map();
+  for (const item of body.sessions) {
+    const game = item?.game_type;
+    requireInput(questionBanks.has(game) && typeof item.session_id === "string" && uuidPattern.test(item.session_id)
+      && Array.isArray(item.answers) && ["started", "completed"].includes(item.status));
+    const start = Date.parse(item.started_at);
+    const end = item.status === "completed" ? Date.parse(item.completed_at) : now;
+    requireInput(start > 0 && start <= end && end <= now);
+    const session_id = item.session_id.toLowerCase();
+    const round = newRound({ ...item, game, session_id }, 0, start);
+    requireInput(item.answers.length <= round.total_questions);
+    for (const answer of item.answers) {
+      const index = round.answers.length;
+      const at = Date.parse(answer?.answered_at);
+      requireInput(answer?.question_id === round.question_ids[index] && answer.question_order === index + 1
+        && at >= start && at <= end);
+      round.answers.push(gradeAnswer({ ...answer, game }, round, at));
+    }
+    if (item.status === "completed") finishRound(round, end);
+    sessions.set(game + ":" + session_id, round);
+  }
+
+  const daily = body.daily.map((item) => {
+    const question = questionBanks.get(item?.kind)?.get(item?.questionId);
+    requireInput(question?.level === 1 && Number.isSafeInteger(item.timestamp)
+      && item.timestamp > 0 && item.timestamp <= now && dayKey(item.timestamp) === item.day
+      && (Number.isInteger(item.response) || validText(item.response, 300)));
+    const { day, kind, response, timestamp, checkinAt } = item;
+    const task = { id: "daily:" + day, type: "daily", day, kind, question, timestamp, response, points: 0 };
+    requireInput(gradeDailyAnswer(task, response, banks) === true);
+    task.correct = true;
+    if (kind === "grammar") task.cards = grammar.shuffledWords(question);
+    if (checkinAt != null) requireInput(Number.isSafeInteger(checkinAt) && checkinAt >= timestamp
+      && checkinAt <= now && dayKey(checkinAt) === day);
+    return { task, checkinAt };
+  });
+  const rewards = body.rewards.map((item) => {
+    requireInput(rewardIds.has(item?.rewardId) && Number.isSafeInteger(item.timestamp)
+      && item.timestamp > 0 && item.timestamp <= now);
+    return { rewardId: item.rewardId, timestamp: item.timestamp, equipped: item.equipped === true };
+  });
+  return { sessions: [...sessions.values()], daily, rewards };
+}
+
+async function importGuest(sql, userId, body) {
+  const sourceId = body.sourceId.toLowerCase();
+  const now = Date.now();
+  const guest = readGuestRecords(body, now);
+  await createAccount(sql, userId);
+  for (let attempt = 0; attempt < 8; attempt++) {
+    const [account] = await sql`
+      SELECT revision, activities, guest_import_id, (
+        SELECT jsonb_agg(jsonb_build_array(game_type, session_id, completed))
+        FROM chaigo_learning_sessions WHERE line_user_id = ${userId}
+      ) AS existing FROM chaigo_learning_accounts WHERE line_user_id = ${userId}
+    `;
+    if (account.guest_import_id === sourceId) return { imported: true };
+    if (account.guest_import_id) throw new LearningError(409, "学習記録はすでに引き継ぎ済みです。");
+    const merged = mergeGuestProgress(account, guest, now);
+    requireInput(merged);
+    // The account revision, source claim, points and history commit together.
+    try {
+      const rows = await sql`
+        WITH updated AS (
+          UPDATE chaigo_learning_accounts SET revision = revision + 1,
+            guest_import_id = ${sourceId}::uuid, activities = ${JSON.stringify(merged.activities)}::jsonb
+          WHERE line_user_id = ${userId} AND revision = ${account.revision} AND guest_import_id IS NULL
+          RETURNING line_user_id
+        ), inserted AS (
+          INSERT INTO chaigo_learning_sessions (line_user_id, game_type, session_id, completed, data)
+          SELECT line_user_id, item->>'game_type', (item->>'session_id')::uuid, item->>'status' = 'completed', item
+          FROM updated CROSS JOIN jsonb_array_elements(${JSON.stringify(merged.sessions)}::jsonb) AS item
+        )
+        SELECT line_user_id FROM updated
+      `;
+      if (rows.length) return { imported: true };
+    } catch (error) {
+      if (error.code === "23505") throw new LearningError(409, "学習記録はすでに引き継ぎ済みです。");
+      throw error;
+    }
+  }
+  throw new LearningError(409, "学習記録が更新されました。もう一度お試しください。");
+}
+
 export async function runLearningOperation(sql, userId, body) {
   validateOperation(body);
+  if (body.operation === "guestImportStatus") {
+    const [account] = await sql`
+      SELECT guest_import_id IS NOT NULL AS imported FROM chaigo_learning_accounts WHERE line_user_id = ${userId}
+    `;
+    return { imported: Boolean(account?.imported) };
+  }
+  if (body.operation === "importGuest") return importGuest(sql, userId, body);
   if (body.operation === "weekly") return weeklyBoard(sql, userId, body.partnerId);
   if (body.operation === "race") return raceRoom(sql, userId, body.action);
   if (body.operation === "history") {

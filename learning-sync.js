@@ -49,6 +49,8 @@
 
     return {
       accountId,
+      guestImportStatus: () => request({ operation: "guestImportStatus" }),
+      importGuest: (records) => request({ ...records, operation: "importGuest" }),
       weekly: (partnerId) => request({ operation: "weekly", partnerId }),
       race: (action) => request({ operation: "race", action }),
       tone: game("tone"),

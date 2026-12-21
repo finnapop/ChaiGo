@@ -11,7 +11,7 @@
 //
 // Chat 模式支援：
 // 📝 文字 → Dify → 文字
-// 🎤 語音 → STT → Dify → TTS → 選用 RVC → LINE Audio
+// 🎤 語音 → STT → Dify → Realtime 朗讀 → MP3 → 選用 RVC → LINE Audio
 // ============================================================
 
 import { handleToneGame } from "./tonegame.js";
@@ -27,7 +27,7 @@ import { selectedLineMode, syncLineGameEvent } from "./_line-learning.js";
 
 const userModes = new Map();
 
-async function createVoiceReply(event, rvcDeadline) {
+async function createVoiceReply(event, audioDeadline) {
   const text = await handleSTT(event);
   const MAX_INPUT_LENGTH = 100;
   if (text.length > MAX_INPUT_LENGTH) {
@@ -38,8 +38,16 @@ async function createVoiceReply(event, rvcDeadline) {
   }
 
   const reply = await handleChat(event, text);
-  const ttsAudio = await handleTTS(reply);
-  const audio = await prepareLineAudio(ttsAudio, rvcDeadline);
+  let ttsAudio;
+  try {
+    ttsAudio = await handleTTS(reply, { userId: event.source.userId, deadline: audioDeadline });
+  } catch (error) {
+    // Dify already answered. Don't send partial audio or repeat the chat request.
+    if (typeof reply !== "string" || !reply.trim() || reply.length > 5000) throw error;
+    console.warn("[Voice Chat] Realtime unavailable, using Dify text", safeErrorCode(error));
+    return { type: "text", text: reply };
+  }
+  const audio = await prepareLineAudio(ttsAudio, audioDeadline);
   const originalContentUrl = await uploadTTS(audio);
   const { source, format, duration, reason } = audio;
   console.info("[Voice Chat] Audio uploaded", { source, format, duration, ...(reason && { reason }) });
@@ -57,7 +65,7 @@ export default async function handler(req, res) {
   try {
 
     // All events share the webhook receipt time. Leave room for Blob and LINE.
-    const rvcDeadline = performance.now() + 50000;
+    const audioDeadline = performance.now() + 50000;
     const secret = process.env.LINE_CHANNEL_SECRET;
     const webhook = await readLineWebhook(req, secret);
     if (webhook.status) return res.status(webhook.status).end();
@@ -89,7 +97,7 @@ export default async function handler(req, res) {
       // ↓
       // Dify
       // ↓
-      // TTS
+      // Realtime PCM → MP3
       // ↓
       // RVC（選用，失敗時保留原始 TTS）
       // ↓
@@ -123,7 +131,7 @@ export default async function handler(req, res) {
 
         let voiceReply;
         try {
-          voiceReply = await createVoiceReply(event, rvcDeadline);
+          voiceReply = await createVoiceReply(event, audioDeadline);
         } catch (error) {
           console.error("[Voice Chat] Reply preparation failed", safeErrorCode(error));
           voiceReply = {
@@ -236,7 +244,7 @@ export default async function handler(req, res) {
               type: "text",
               text:
                 "💗 好呀～來跟華語娘聊天吧！\n\n" +
-                "今天想聊什麼？"
+                "今天想聊什麼？\n\n※ 音声返信はAIが生成します。"
             }
           ]
         );

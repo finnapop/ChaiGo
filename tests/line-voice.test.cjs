@@ -4,6 +4,7 @@ const { readFileSync } = require("node:fs");
 const { createRequire } = require("node:module");
 const { join } = require("node:path");
 const { Readable } = require("node:stream");
+const { mockRealtime, sendAudio } = require("./realtime-fixture.cjs");
 const apiRequire = createRequire(join(__dirname, "../api/package.json"));
 const { MockAgent, getGlobalDispatcher, setGlobalDispatcher } = apiRequire("undici");
 
@@ -189,7 +190,7 @@ test("LINE uploads each RVC M4A unchanged or falls back to one original TTS MP3"
     return { url, pathname, contentType };
   }).persist();
 
-  const replies = [], queries = [], speech = [], recordings = [];
+  const replies = [], queries = [], recordings = [];
   const logs = [];
   for (const level of ["info", "error", "warn", "log"]) {
     t.mock.method(console, level, (...args) => logs.push(args));
@@ -198,6 +199,11 @@ test("LINE uploads each RVC M4A unchanged or falls back to one original TTS MP3"
   let transcript = "大家好";
   let rvcResponse;
   let ttsFails = false;
+  let rvcInput;
+  const speech = mockRealtime(t, (send) => {
+    if (ttsFails) return send({ type: "error", error: { message: "echo " + process.env.OPENAI_API_KEY } });
+    sendAudio(send);
+  });
   let rvcCalls = 0;
   t.mock.method(globalThis, "fetch", async (url, options) => {
     switch (url) {
@@ -209,12 +215,9 @@ test("LINE uploads each RVC M4A unchanged or falls back to one original TTS MP3"
       case "https://api.dify.ai/v1/chat-messages":
         queries.push(JSON.parse(options.body).query);
         return Response.json({ answer: "你好！" });
-      case "https://api.openai.com/v1/audio/speech":
-        speech.push(JSON.parse(options.body));
-        if (ttsFails) return new Response("upstream echoed " + process.env.OPENAI_API_KEY, { status: 401 });
-        return new Response(original, { headers: { "Content-Type": "audio/mpeg" } });
       case "https://rvc.test/convert":
         rvcCalls++;
+        rvcInput = Buffer.from(await options.body.get("audio").arrayBuffer());
         return rvcResponse();
       case "https://api.line.me/v2/bot/message/reply":
         replies.push(JSON.parse(options.body));
@@ -239,7 +242,8 @@ test("LINE uploads each RVC M4A unchanged or falls back to one original TTS MP3"
     assert.equal(replies[count].replyToken, replyToken);
     return replies[count].messages;
   }
-  await send({ type: "text", text: "チャット START！" });
+  const [greeting] = await send({ type: "text", text: "チャット START！" });
+  assert.match(greeting.text, /音声返信はAI/);
   assert.deepEqual(await send({ type: "text", text: "哈囉" }), [{ type: "text", text: "你好！" }]);
   assert.deepEqual(queries, ["哈囉"]);
   assert.equal(speech.length, 0);
@@ -261,14 +265,14 @@ test("LINE uploads each RVC M4A unchanged or falls back to one original TTS MP3"
     process.env.RVC_ENABLED = String(source !== "tts");
     rvcResponse = respond;
     const m4a = source === "rvc";
-    const duration = m4a ? 2200 : 1380;
+    const duration = m4a ? 2200 : 2064;
     const messages = await send({ type: "audio", id: "voice-id" });
     assert.equal(recordings.length, index + 1);
     assert.equal(recordings[index].size, recording.length);
     assert.equal(queries[index + 1], "大家好");
     assert.equal(speech.length, index + 1);
-    assert.equal(speech[index].input, "你好！");
-    assert.equal(speech[index].response_format, "mp3");
+    assert.equal(speech[index].events[1].item.content[0].text, "你好！");
+    assert.equal(speech[index].path, "/v1/realtime?model=gpt-realtime-2.1-mini");
     assert.equal(rvcCalls, index);
     assert.equal(uploads.length, index + 1);
     const upload = uploads[index];
@@ -276,7 +280,8 @@ test("LINE uploads each RVC M4A unchanged or falls back to one original TTS MP3"
     assert.equal(upload.contentType, m4a ? "audio/mp4" : "audio/mpeg");
     assert.match(upload.url, /^https:\/\/public\.test\/audio\/.+/);
     assert.equal(upload.url.endsWith(m4a ? ".m4a" : ".mp3"), true);
-    assert.deepEqual(upload.body, m4a ? converted : original);
+    assert.deepEqual(upload.body, m4a ? converted : uploads[0].body);
+    if (index) assert.deepEqual(rvcInput, uploads[0].body);
     const [label, details] = logs.at(-1);
     assert.equal(label, "[Voice Chat] Audio uploaded");
     assert.equal(details.source, source);
@@ -300,9 +305,9 @@ test("LINE uploads each RVC M4A unchanged or falls back to one original TTS MP3"
   const uploadsBeforeFailure = uploads.length;
   ttsFails = true;
   const [failed] = await send({ type: "audio", id: "voice-id" });
-  assert.equal(failed.type, "text");
+  assert.deepEqual(failed, { type: "text", text: "你好！" });
   assert.equal(uploads.length, uploadsBeforeFailure);
-  assert.equal(logs.at(-1)[1], "TTS_HTTP_401");
+  assert.equal(logs.at(-1)[1], "REALTIME_API_ERROR");
   const output = require("node:util").inspect(logs, { depth: null });
   for (const secret of [process.env.RVC_API_KEY, process.env.OPENAI_API_KEY, "大家好", "你好！"]) {
     assert.equal(output.includes(secret), false, "logs must omit keys, transcripts and Dify replies");

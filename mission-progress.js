@@ -259,15 +259,19 @@ async function readEquippedBadge() {
     const { progress } = await cloud.progress(undefined, { includeDaily: false, includeHistory: false });
     return badgeById.get(progress.equipped);
   }
+  const rewards = await readGuestActivities(IDBKeyRange.bound("reward:", "reward:\uffff"));
+  return badgeById.get(rewards.find((entry) => entry.equipped)?.rewardId);
+}
+
+async function readGuestActivities(range) {
   const database = await openDatabase();
   try {
     const store = database.transaction("activities").objectStore("activities");
-    const request = store.getAll(IDBKeyRange.bound("reward:", "reward:\uffff"));
-    const rewards = await new Promise((resolve, reject) => {
+    const request = store.getAll(range);
+    return await new Promise((resolve, reject) => {
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error);
     });
-    return badgeById.get(rewards.find((entry) => entry.equipped)?.rewardId);
   } finally {
     database.close();
   }
@@ -436,9 +440,9 @@ async function loadProgress(cloud, action, options) {
 
 if (typeof module === "object" && module.exports) {
   module.exports = { applyProgress, gradeDailyAnswer, completedGames, formatStageReward, dayKey, shiftDay,
-    learningStats, radarRatios, RADAR_DAYS, weekStart, WEEK, WEEKLY_PRIZES, BADGES, REWARDS };
+    learningStats, radarRatios, RADAR_DAYS, weekStart, WEEK, WEEKLY_PRIZES, STREAK_BONUSES, BADGES, REWARDS };
 } else window.ChaiGoMissionProgress = Object.freeze({
-  BADGES, readEquippedBadge, readGameHistory, gameSources, progressChannel,
+  BADGES, readEquippedBadge, readGuestActivities, readGameHistory, gameSources, progressChannel,
   TIME_ZONE, TASKS, REWARDS, STAGE_POINTS, DAILY_GAME_LIMIT, STREAK_BONUSES, WEEKLY_PRIZES,
   stageRewardMessage, dayKey, shiftDay, checkinStreaks, learningStats, radarRatios, weekStart, WEEK, updateProgress, loadProgress,
 });
