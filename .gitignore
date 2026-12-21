@@ -1,6 +1,7 @@
 api/node_modules/
 .DS_Store
 backup/
+ChaiGo-????-??-??*.json
 .vercel
 .env
 .env.*

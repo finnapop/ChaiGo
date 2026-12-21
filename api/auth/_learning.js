@@ -145,9 +145,16 @@ function validateOperation(body) {
     && typeof body.session_id === "string" && uuidPattern.test(body.session_id));
 }
 
-function newRound(body, playCount, now) {
+// The original LV2 round contained these four words in random order. Only
+// archived rounds can use that format. New games still use the live bank size.
+const originalToneLv2 = new Set(["lv2-開心", "lv2-天氣", "lv2-草莓", "lv2-可愛"]);
+
+function newRound(body, playCount, now, { fromBackup = false } = {}) {
   const { game, session_id, level, question_ids, total_questions } = body;
-  const roundSize = game === "tone" ? tone.LEVELS.find(({ id }) => id === level)?.questionsPerRound : 3;
+  const originalRound = fromBackup && game === "tone" && level === 2 && total_questions === originalToneLv2.size
+    && Array.isArray(question_ids) && question_ids.every((id) => originalToneLv2.has(id));
+  const roundSize = originalRound ? originalToneLv2.size
+    : game === "tone" ? tone.LEVELS.find(({ id }) => id === level)?.questionsPerRound : 3;
   requireInput(Number.isInteger(level) && level >= 1 && level <= 3
     && total_questions === roundSize && Array.isArray(question_ids)
     && question_ids.length === roundSize && new Set(question_ids).size === roundSize
@@ -347,7 +354,7 @@ function readGuestRecords(body, now) {
     const end = item.status === "completed" ? Date.parse(item.completed_at) : now;
     requireInput(start > 0 && start <= end && end <= now);
     const session_id = item.session_id.toLowerCase();
-    const round = newRound({ ...item, game, session_id }, 0, start);
+    const round = newRound({ ...item, game, session_id }, 0, start, { fromBackup: true });
     requireInput(item.answers.length <= round.total_questions);
     for (const answer of item.answers) {
       const index = round.answers.length;

@@ -12,12 +12,12 @@ const banks = {
 const now = Date.now() - 1000;
 const day = 86400000;
 
-function round(game_type, timestamp = now, level = 1) {
-  const questions = banks[game_type].QUESTIONS_BY_LEVEL[level].slice(0, 3);
+function round(game_type, timestamp = now, level = 1, size = 3) {
+  const questions = banks[game_type].QUESTIONS_BY_LEVEL[level].slice(0, size);
   const question_ids = questions.map((q) => q.id ?? banks.pinyin.questionId(q));
   const date = new Date(timestamp).toISOString();
   return {
-    game_type, session_id: randomUUID(), level, total_questions: 3, question_ids,
+    game_type, session_id: randomUUID(), level, total_questions: size, question_ids,
     started_at: date, completed_at: date, status: "completed",
     answers: questions.map((q, i) => ({
       question_id: question_ids[i], question_order: i + 1, answered_at: date,
@@ -26,6 +26,70 @@ function round(game_type, timestamp = now, level = 1) {
     })),
   };
 }
+
+test("only a backup may use the four original LV2 tone questions, including partial rounds", async (t) => {
+  const timestamp = Date.parse("2026-11-15T10:00:00+09:00");
+  t.mock.method(Date, "now", () => Date.parse("2026-12-21T12:00:00+09:00"));
+  const full = round("tone", timestamp, 2, 4);
+  full.answers[0].selected_answer = 4;
+  const partial = { ...round("tone", timestamp, 2, 4), status: "started", completed_at: null };
+  partial.answers.length = 1;
+  const { state, run } = await setup();
+  for (const invalid of [
+    round("tone", timestamp, 1, 4),
+    round("pinyin", timestamp, 2, 4),
+    { ...partial, question_ids: [...partial.question_ids.slice(0, 3), "lv2-老師"] },
+    { ...partial, question_ids: [...partial.question_ids.slice(0, 3), partial.question_ids[0]] },
+    { ...full, answers: full.answers.slice(0, 3) },
+  ]) await assert.rejects(run(request({ sessions: [invalid] })), { status: 400 });
+
+  const { runLearningOperation } = await import("../api/auth/_learning.js");
+  const sql = () => [{ revision: 0, activities: [], play_count: 0 }];
+  await assert.rejects(runLearningOperation(sql, "current", {
+    ...full, fromBackup: true, game: "tone", operation: "start",
+  }), { status: 400 });
+  await run(request({ sessions: [partial, full] }));
+  assert.equal(state.history[0].status, "started");
+  assert.equal(state.history[0].answers.length, 1);
+  assert.equal(state.history[1].score, 3);
+  assert.equal(state.history[1].accuracy, 75);
+  assert.equal(state.history[1].answers.length, 4);
+});
+
+test("legacy first completions and current stage awards fund the same purchases in preview and import", async (t) => {
+  const cutoff = Date.parse("2026-12-15T00:00:00+09:00");
+  t.mock.method(Date, "now", () => cutoff + 7 * day);
+  const old = round("tone", cutoff - 3 * day, 2, 4);
+  old.answers[1].selected_answer = 1;
+  const sessions = [
+    old, round("tone", cutoff - 3 * day + 1), round("pinyin", cutoff - 3 * day),
+    round("tone", cutoff - 1),
+    round("tone", cutoff), round("tone", cutoff + 1),
+  ];
+  for (let i = 1; i <= 4; i++) {
+    for (const game of ["tone", "pinyin", "grammar"]) sessions.push(round(game, cutoff + i * day));
+  }
+  const rewards = [
+    { rewardId: "panda", timestamp: cutoff + 5 * day },
+    { rewardId: "tea", timestamp: cutoff + 6 * day, equipped: true },
+  ];
+  const { run, state, progress } = await setup();
+  const body = request({ sessions, rewards });
+  assert.deepEqual(await run({ ...body, operation: "previewGuest" }), { balance: 25, badges: 2 });
+  assert.equal(state.revision, 0);
+  await run(body);
+  await run(body);
+  const saved = progress();
+  assert.equal(saved.earned, 110);
+  assert.equal(saved.balance, 25);
+  assert.equal(saved.equipped, "tea");
+  assert.equal(saved.stageTotals.get(dayKey(cutoff - 3 * day)), 30);
+  assert.equal(saved.stageTotals.get(dayKey(cutoff)), 5);
+  assert.equal(state.history.length, sessions.length);
+  const existing = await setup([saved.activities.get("tone:" + dayKey(cutoff - 3 * day))]);
+  await existing.run(request({ sessions: [old, round("tone", cutoff - 3 * day, 3)] }));
+  assert.equal(existing.progress().earned, 15);
+});
 
 function stamp(daysAgo, kind = "tone") {
   const timestamp = now - daysAgo * day;

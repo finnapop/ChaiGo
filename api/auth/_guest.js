@@ -4,6 +4,29 @@ const { applyProgress, completedGames, shiftDay, dayKey, STREAK_BONUSES, BADGES,
 const badgeIds = new Set(BADGES.map(({ id }) => id));
 const prices = new Map([...BADGES, ...REWARDS].map(({ id, cost }) => [id, cost]));
 
+// From the first browser history through Dec 14, the first completion of
+// each game per Tokyo day earned 15 points. The v1 backup omitted the credit
+// ledger, so reconstruct its original type:day IDs from verified completions.
+function restoreDailyCredits(ledger, games) {
+  const paid = new Set();
+  for (const entry of ledger.values()) {
+    if (entry.points > 0) paid.add(entry.type + ":" + entry.day);
+  }
+  const stages = [];
+  for (const game of games) {
+    const day = dayKey(game.timestamp);
+    if (day < "2026-10-26" || day >= "2026-12-15" || !["tone", "pinyin"].includes(game.type)) {
+      stages.push(game);
+      continue;
+    }
+    const id = game.type + ":" + day;
+    if (paid.has(id)) continue;
+    ledger.set(id, { ...game, id, day, points: 15 });
+    paid.add(id);
+  }
+  return stages;
+}
+
 function combine(records, sessions, daily, now) {
   const ledger = new Map(records.map((entry) => [entry.id, entry]));
   const newStamps = new Set();
@@ -38,7 +61,8 @@ function combine(records, sessions, daily, now) {
 
   const games = sessions.flatMap((round) => completedGames(round.game_type, [round]))
     .sort((a, b) => a.timestamp - b.timestamp);
-  return applyProgress([...ledger.values()], games, undefined, () => {}, false, {}, now);
+  const stages = restoreDailyCredits(ledger, games);
+  return applyProgress([...ledger.values()], stages, undefined, () => {}, false, {}, now);
 }
 
 export function mergeGuestProgress(account, guest, now) {
