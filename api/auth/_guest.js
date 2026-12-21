@@ -5,8 +5,8 @@ const badgeIds = new Set(BADGES.map(({ id }) => id));
 const prices = new Map([...BADGES, ...REWARDS].map(({ id, cost }) => [id, cost]));
 
 // From the first browser history through Dec 14, the first completion of
-// each game per Tokyo day earned 15 points. The v1 backup omitted the credit
-// ledger, so reconstruct its original type:day IDs from verified completions.
+// each game per Tokyo day earned 15 points. Reconstruct the original type:day
+// credits from verified guest rounds.
 function restoreDailyCredits(ledger, games) {
   const paid = new Set();
   for (const entry of ledger.values()) {

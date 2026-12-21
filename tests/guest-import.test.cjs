@@ -27,7 +27,7 @@ function round(game_type, timestamp = now, level = 1, size = 3) {
   };
 }
 
-test("only a backup may use the four original LV2 tone questions, including partial rounds", async (t) => {
+test("only guest history may use the four original LV2 tone questions, including partial rounds", async (t) => {
   const timestamp = Date.parse("2026-11-15T10:00:00+09:00");
   t.mock.method(Date, "now", () => Date.parse("2026-12-21T12:00:00+09:00"));
   const full = round("tone", timestamp, 2, 4);
@@ -46,7 +46,7 @@ test("only a backup may use the four original LV2 tone questions, including part
   const { runLearningOperation } = await import("../api/auth/_learning.js");
   const sql = () => [{ revision: 0, activities: [], play_count: 0 }];
   await assert.rejects(runLearningOperation(sql, "current", {
-    ...full, fromBackup: true, game: "tone", operation: "start",
+    ...full, fromGuestHistory: true, game: "tone", operation: "start",
   }), { status: 400 });
   await run(request({ sessions: [partial, full] }));
   assert.equal(state.history[0].status, "started");
@@ -56,7 +56,7 @@ test("only a backup may use the four original LV2 tone questions, including part
   assert.equal(state.history[1].answers.length, 4);
 });
 
-test("legacy first completions and current stage awards fund the same purchases in preview and import", async (t) => {
+test("legacy first completions and current stage awards fund purchases during guest sync", async (t) => {
   const cutoff = Date.parse("2026-12-15T00:00:00+09:00");
   t.mock.method(Date, "now", () => cutoff + 7 * day);
   const old = round("tone", cutoff - 3 * day, 2, 4);
@@ -75,13 +75,12 @@ test("legacy first completions and current stage awards fund the same purchases 
   ];
   const { run, state, progress } = await setup();
   const body = request({ sessions, rewards });
-  assert.deepEqual(await run({ ...body, operation: "previewGuest" }), { balance: 25, badges: 2 });
-  assert.equal(state.revision, 0);
   await run(body);
   await run(body);
   const saved = progress();
   assert.equal(saved.earned, 110);
   assert.equal(saved.balance, 25);
+  assert.equal(saved.badges.size, 2);
   assert.equal(saved.equipped, "tea");
   assert.equal(saved.stageTotals.get(dayKey(cutoff - 3 * day)), 30);
   assert.equal(saved.stageTotals.get(dayKey(cutoff)), 5);
@@ -214,36 +213,20 @@ test("an import retries a revision conflict and a repeated request never credits
   assert.equal(state.revision, 2);
 });
 
-test("file previews regrade inputs without writing or claiming guest progress", async () => {
-  const { run, state, progress } = await setup([{ id: "prize", type: "race-prize", points: 15 }]);
+test("guest sync ignores the submitted balance and retains account credits", async () => {
+  const { run, progress } = await setup([{ id: "prize", type: "race-prize", points: 15 }]);
   const body = request({
     sessions: [round("tone"), round("tone"), round("grammar"), round("pinyin")],
     daily: Array.from({ length: 7 }, (_, i) => stamp(i)),
     rewards: [{ rewardId: "panda", timestamp: now, equipped: true }],
     balance: 999,
   });
-  const before = structuredClone(state);
-  const result = await run({ ...body, operation: "previewGuest" });
-  assert.deepEqual(result, { balance: 15, badges: 1 });
-  assert.deepEqual(state, before);
-  assert.deepEqual(await run({ operation: "guestImportStatus" }), { imported: false });
   await run(body);
-  assert.equal(progress().balance, result.balance);
-  assert.equal(progress().badges.size, result.badges);
+  assert.equal(progress().balance, 15);
+  assert.equal(progress().badges.size, 1);
 });
 
-test("a preview on a new LINE account runs only a read query", async () => {
-  const { runLearningOperation } = await import("../api/auth/_learning.js");
-  const readOnly = (parts) => {
-    assert.match(parts.join("?").trim(), /^SELECT revision/);
-    return [];
-  };
-  const data = request({ operation: "previewGuest", sessions: [round("tone")] });
-  assert.deepEqual(await runLearningOperation(readOnly, "fresh", data), { balance: 5, badges: 0 });
-  await assert.rejects(runLearningOperation(readOnly, "fresh", { ...data, sourceId: "" }), { status: 400 });
-});
-
-test("the local file export strips player data and can be previewed on a clean account", async () => {
+test("browser sync strips private player data and keeps the original records", async () => {
   const store = new Map();
   const activities = [];
   const localStorage = { getItem: (key) => store.get(key), setItem: (key, value) => store.set(key, value) };
@@ -280,15 +263,13 @@ test("the local file export strips player data and can be previewed on a clean a
   activities.push({ type: "reward", timestamp: now, rewardId: "panda", equipped: true });
   const sourceId = guestSourceId();
   assert.equal(guestSourceId(), sourceId);
-  const file = JSON.stringify(await readGuestRecords());
-  assert.doesNotMatch(file, /private|player_id|score|points|correct_answer/);
+  const records = JSON.stringify(await readGuestRecords());
+  assert.doesNotMatch(records, /private|player_id|score|points|correct_answer/);
   const { run, state } = await setup();
-  const body = request({ sourceId, ...JSON.parse(file) });
-  assert.deepEqual(await run({ ...body, operation: "previewGuest" }), { balance: 0, badges: 1 });
-  assert.equal(state.guest_import_id, null);
+  const body = request({ sourceId, ...JSON.parse(records) });
   await run(body);
   assert.equal(state.history.length, 3);
-  assert.equal(JSON.stringify(await readGuestRecords()), file);
+  assert.equal(JSON.stringify(await readGuestRecords()), records);
 });
 
 test("invalid answers, dates and unearned purchases cannot partially import or consume the one-time claim", async () => {

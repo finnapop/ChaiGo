@@ -260,7 +260,8 @@
 .guest-import-hint { font-size: 13px; }
 .guest-import-status:not(:empty) { padding: 8px 12px; background: #fff0fb; border-radius: 10px; font-weight: 700; }
 .guest-import-actions { display: flex; gap: 14px; margin-top: 20px; }
-.guest-import button, .profile__transfer button {
+.guest-import button, #guest-import-open {
+  flex: 1;
   padding: 10px;
   min-height: 44px;
   border: 2px solid var(--ink);
@@ -273,15 +274,11 @@
   cursor: pointer;
 }
 
-.guest-import button { flex: 1; }
 #guest-import-confirm { background: var(--yellow); }
-.profile__transfer { display: flex; flex-wrap: wrap; column-gap: 12px; }
-.profile__transfer button { margin-top: 12px; background: var(--lavender); font-size: 14px; }
-#guest-transfer-note { margin-top: 12px; font-size: 13px; line-height: 1.6; }
-#guest-transfer-note:empty { display: none; }
-:is(.guest-import, .profile__transfer) button:disabled { opacity: 0.65; cursor: wait; }
-:is(.guest-import, .profile__transfer) button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
-:is(.guest-import, .profile__transfer) button:enabled:active { box-shadow: 1px 1px 0 var(--ink); transform: translate(2px, 2px); }
+#guest-import-open { margin-top: 12px; background: var(--lavender); font-size: 14px; }
+.guest-import button:disabled { opacity: 0.65; cursor: wait; }
+.guest-import button:focus-visible, #guest-import-open:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+.guest-import button:enabled:active, #guest-import-open:active { box-shadow: 1px 1px 0 var(--ink); transform: translate(2px, 2px); }
 
 @media (max-width: 460px) {
   .guest-import dl { grid-template-columns: repeat(2, 1fr); margin-block: 14px; }

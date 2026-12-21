@@ -316,7 +316,7 @@ async function readGuestRecords() {
   return { sessions, daily, rewards };
 }
 
-// Repeated exports must carry the same source claim as an in-browser import.
+// Keep the same source ID across retries and tabs.
 function guestSourceId() {
   const key = "chaigo.guest-source";
   let id = localStorage.getItem(key);

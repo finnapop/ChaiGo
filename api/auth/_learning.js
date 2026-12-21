@@ -122,7 +122,7 @@ function validateOperation(body) {
   }
   if (operation === "race") return requireInput(isRaceAction(action));
   if (operation === "history" || operation === "guestImportStatus") return;
-  if (operation === "importGuest" || operation === "previewGuest") {
+  if (operation === "importGuest") {
     return requireInput(typeof body.sourceId === "string" && uuidPattern.test(body.sourceId)
       && Array.isArray(body.sessions) && Array.isArray(body.daily) && Array.isArray(body.rewards)
       && (body.sessions.length || body.daily.length));
@@ -149,9 +149,9 @@ function validateOperation(body) {
 // archived rounds can use that format. New games still use the live bank size.
 const originalToneLv2 = new Set(["lv2-開心", "lv2-天氣", "lv2-草莓", "lv2-可愛"]);
 
-function newRound(body, playCount, now, { fromBackup = false } = {}) {
+function newRound(body, playCount, now, { fromGuestHistory = false } = {}) {
   const { game, session_id, level, question_ids, total_questions } = body;
-  const originalRound = fromBackup && game === "tone" && level === 2 && total_questions === originalToneLv2.size
+  const originalRound = fromGuestHistory && game === "tone" && level === 2 && total_questions === originalToneLv2.size
     && Array.isArray(question_ids) && question_ids.every((id) => originalToneLv2.has(id));
   const roundSize = originalRound ? originalToneLv2.size
     : game === "tone" ? tone.LEVELS.find(({ id }) => id === level)?.questionsPerRound : 3;
@@ -354,7 +354,7 @@ function readGuestRecords(body, now) {
     const end = item.status === "completed" ? Date.parse(item.completed_at) : now;
     requireInput(start > 0 && start <= end && end <= now);
     const session_id = item.session_id.toLowerCase();
-    const round = newRound({ ...item, game, session_id }, 0, start, { fromBackup: true });
+    const round = newRound({ ...item, game, session_id }, 0, start, { fromGuestHistory: true });
     requireInput(item.answers.length <= round.total_questions);
     for (const answer of item.answers) {
       const index = round.answers.length;
@@ -391,12 +391,11 @@ function readGuestRecords(body, now) {
 
 async function importGuest(sql, userId, body) {
   const sourceId = body.sourceId.toLowerCase();
-  const preview = body.operation === "previewGuest";
   const now = Date.now();
   const guest = readGuestRecords(body, now);
-  if (!preview) await createAccount(sql, userId);
+  await createAccount(sql, userId);
   for (let attempt = 0; attempt < 8; attempt++) {
-    const [account = { activities: [] }] = await sql`
+    const [account] = await sql`
       SELECT revision, activities, guest_import_id, (
         SELECT jsonb_agg(jsonb_build_array(game_type, session_id, completed))
         FROM chaigo_learning_sessions WHERE line_user_id = ${userId}
@@ -406,10 +405,6 @@ async function importGuest(sql, userId, body) {
     if (account.guest_import_id) throw new LearningError(409, "学習記録はすでに引き継ぎ済みです。");
     const merged = mergeGuestProgress(account, guest, now);
     requireInput(merged);
-    if (preview) {
-      const after = calculateProgress(merged.activities, [], undefined, false, now);
-      return { balance: after.balance, badges: after.badges.size };
-    }
     // The account revision, source claim, points and history commit together.
     try {
       const rows = await sql`
@@ -442,7 +437,7 @@ export async function runLearningOperation(sql, userId, body) {
     `;
     return { imported: Boolean(account?.imported) };
   }
-  if (body.operation === "importGuest" || body.operation === "previewGuest") return importGuest(sql, userId, body);
+  if (body.operation === "importGuest") return importGuest(sql, userId, body);
   if (body.operation === "weekly") return weeklyBoard(sql, userId, body.partnerId);
   if (body.operation === "race") return raceRoom(sql, userId, body.action);
   if (body.operation === "history") {
