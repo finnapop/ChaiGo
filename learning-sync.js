@@ -49,6 +49,7 @@
 
     return {
       accountId,
+      lineStatus: () => request({ operation: "lineStatus" }),
       guestImportStatus: () => request({ operation: "guestImportStatus" }),
       importGuest: (records) => request({ ...records, operation: "importGuest" }),
       weekly: (partnerId) => request({ operation: "weekly", partnerId }),
@@ -69,10 +70,45 @@
     };
   }
 
+  // A LINE webhook runs outside this browser, so it cannot use BroadcastChannel.
+  // Only check the latest completion ID, sharing one check across page components.
+  const lineListeners = new Set();
+  let lastLine;
+  let checking = false;
+  async function checkLine() {
+    if (document.hidden || checking) return;
+    checking = true;
+    try {
+      const user = await session();
+      if (!user) return;
+      const { latest } = await cloudStorage(user.userId).lineStatus();
+      const changed = lastLine?.accountId === user.userId && lastLine.latest !== latest;
+      lastLine = { accountId: user.userId, latest };
+      if (changed) lineListeners.forEach((refresh) => refresh());
+    } catch {
+      // Keep the rendered data and try again on the next check.
+    } finally {
+      checking = false;
+    }
+  }
+
   window.ChaiGoLearningSync = Object.freeze({
     async current() {
       const user = await session();
       return user ? cloudStorage(user.userId) : null;
+    },
+    watchLine(refresh) {
+      const first = lineListeners.size === 0;
+      lineListeners.add(refresh);
+      if (!first) return;
+      window.addEventListener("chaigo:session-change", () => {
+        lastLine = undefined;
+        checkLine();
+      });
+      window.addEventListener("focus", checkLine);
+      document.addEventListener("visibilitychange", checkLine);
+      window.setInterval(checkLine, 30000);
+      checkLine();
     },
     assertAccount,
   });

@@ -121,7 +121,7 @@ function validateOperation(body) {
     return requireInput(body.partnerId === undefined || BADGES.some((badge) => badge.partnerId === body.partnerId));
   }
   if (operation === "race") return requireInput(isRaceAction(action));
-  if (operation === "history" || operation === "guestImportStatus") return;
+  if (operation === "history" || operation === "lineStatus" || operation === "guestImportStatus") return;
   if (operation === "importGuest") {
     return requireInput(typeof body.sourceId === "string" && uuidPattern.test(body.sourceId)
       && Array.isArray(body.sessions) && Array.isArray(body.daily) && Array.isArray(body.rewards)
@@ -229,11 +229,30 @@ function serializeProgress(progress) {
   };
 }
 
+export function lineSession({ type, session_id, level, score, total, timestamp, startedAt = timestamp, answers = [] }) {
+  return {
+    session_id, game_type: type, source: "line", level, status: "completed",
+    started_at: new Date(startedAt).toISOString(), completed_at: new Date(timestamp).toISOString(),
+    total_questions: total, score, correct_count: score, wrong_count: total - score,
+    accuracy: Math.round(score * 100 / total),
+    question_ids: answers.map(({ question_id }) => question_id), answers,
+  };
+}
+
 async function readHistory(sql, userId) {
-  return sql`
+  // Before LINE saved rounds, only paid stages had a record. Show those
+  // summaries without re-awarding points or inventing individual answers.
+  const rows = await sql`
     SELECT data FROM chaigo_learning_sessions WHERE line_user_id = ${userId}
-    ORDER BY data->>'started_at' DESC, session_id
+    UNION ALL
+    SELECT credit FROM chaigo_learning_accounts, jsonb_array_elements(activities) AS credit
+    WHERE line_user_id = ${userId} AND credit->>'source' = 'line'
+      AND credit->>'sessionKey' LIKE (credit->>'type') || ':line:%'
   `;
+  return rows.map(({ data }) => {
+    if (data.game_type) return data;
+    return lineSession({ ...data, session_id: data.sessionKey.slice(data.type.length + 1) });
+  }).sort((a, b) => b.started_at.localeCompare(a.started_at));
 }
 
 async function readProgress(sql, userId, { action, includeDaily, includeHistory }) {
@@ -440,9 +459,13 @@ export async function runLearningOperation(sql, userId, body) {
   if (body.operation === "importGuest") return importGuest(sql, userId, body);
   if (body.operation === "weekly") return weeklyBoard(sql, userId, body.partnerId);
   if (body.operation === "race") return raceRoom(sql, userId, body.action);
-  if (body.operation === "history") {
-    return { sessions: (await readHistory(sql, userId)).map(({ data }) => data) };
+  if (body.operation === "lineStatus") {
+    const [account] = await sql`
+      SELECT line_game->>'lastCompleted' AS latest FROM chaigo_learning_accounts WHERE line_user_id = ${userId}
+    `;
+    return { latest: account?.latest ?? null };
   }
+  if (body.operation === "history") return { sessions: await readHistory(sql, userId) };
   if (body.operation === "progress") return readProgress(sql, userId, body);
   return updateRound(sql, userId, body);
 }

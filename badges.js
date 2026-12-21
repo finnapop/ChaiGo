@@ -220,6 +220,7 @@
     refresh();
   });
   document.getElementById("refresh-records").addEventListener("click", () => refresh());
+  window.ChaiGoLearningSync?.watchLine(() => refresh());
   progressChannel?.addEventListener("message", () => refresh());
   window.addEventListener("pageshow", (event) => { if (event.persisted) refresh(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });

@@ -40,6 +40,48 @@ test("a guest selects browser storage, and an account cannot reuse another accou
   assert.equal(requests[1].headers["X-Chaigo-Account"], "account-b");
 });
 
+test("points and history share one LINE check and refresh only on a new completion", async () => {
+  let user = null;
+  let latest = null;
+  const handlers = {};
+  const requests = [];
+  const renders = [];
+  const listen = (event, callback) => { handlers[event] = callback; };
+  const document = { hidden: false, addEventListener: listen };
+  const window = {
+    ChaiGoLineSession: { read: async () => user },
+    addEventListener: listen,
+    setInterval(check) {
+      assert.equal(handlers.poll, undefined);
+      handlers.poll = check;
+    },
+  };
+  runInNewContext(client, {
+    window, document,
+    fetch: async (_, options) => {
+      requests.push(JSON.parse(options.body).operation);
+      return { ok: true, json: async () => ({ latest }) };
+    },
+  });
+  window.ChaiGoLearningSync.watchLine(() => renders.push("points"));
+  window.ChaiGoLearningSync.watchLine(() => renders.push("history"));
+  await new Promise(setImmediate);
+  assert.deepEqual(requests, []);
+  user = { userId: "account-a" };
+  await handlers.focus();
+  latest = "first";
+  document.hidden = true;
+  await handlers.poll();
+  assert.deepEqual(requests, ["lineStatus"]);
+  document.hidden = false;
+  await handlers.visibilitychange();
+  await handlers.poll();
+  assert.deepEqual(renders, ["points", "history"]);
+  latest = "second";
+  await handlers.poll();
+  assert.deepEqual(renders, ["points", "history", "points", "history"]);
+});
+
 test("the learning endpoint checks the signed session, origin and account before using the database", async () => {
   const { learning } = await import("../api/auth/_learning.js");
   const { SESSION_COOKIE, sealCookie } = await import("../api/auth/_session.js");

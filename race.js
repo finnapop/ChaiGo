@@ -563,6 +563,7 @@
     refreshProgress();
   });
   progressChannel?.addEventListener("message", refreshProgress);
+  window.ChaiGoLearningSync.watchLine(refreshProgress);
   window.addEventListener("storage", (event) => {
     if (!event.key || gameSources.some(({ storageKey }) => storageKey === event.key)) refreshProgress();
   });

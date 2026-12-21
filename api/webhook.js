@@ -178,6 +178,11 @@ export default async function handler(req, res) {
         if (syncedGame.messages) await replyToLine(event.replyToken, syncedGame.messages);
         continue;
       }
+      if (selectedMode === "tone" || selectedMode === "pinyin") {
+        const reason = !secret ? "LINE_CHANNEL_SECRET missing"
+          : !process.env.DATABASE_URL ? "DATABASE_URL missing" : "missing or invalid LINE event metadata";
+        console.warn("[LINE learning] Practice mode:", reason);
+      }
 
       // ======================================================
       // 🎧 聲調遊戲入口

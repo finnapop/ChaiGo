@@ -1,9 +1,10 @@
+import { randomUUID } from "node:crypto";
 import missions from "../mission-progress.js";
-import { calculateProgress, createAccount, getDatabase } from "./auth/_learning.js";
+import { calculateProgress, createAccount, getDatabase, lineSession } from "./auth/_learning.js";
 import { handleToneGame } from "./tonegame.js";
 import { handlePinyinGame } from "./pinyingame.js";
 
-const { formatStageReward } = missions;
+const { completedGames, formatStageReward } = missions;
 const gameHandlers = { tone: handleToneGame, pinyin: handlePinyinGame };
 
 export function selectedLineMode(message) {
@@ -12,16 +13,27 @@ export function selectedLineMode(message) {
   if (message === "チャット START！") return "chat";
 }
 
-function eligibleEvent(event) {
-  return Boolean(/^U[0-9a-f]{32}$/i.test(event.source?.userId ?? "")
-    && /^[0-9A-Z]{26}$/.test(event.webhookEventId ?? "")
-    && Number.isSafeInteger(event.timestamp) && event.timestamp > 0);
+// Called only after verifying the webhook signature. A signed text message
+// also has a stable message ID, so an unfamiliar event ID need not lose a round.
+export function lineGameEvent(event) {
+  if (!/^U[0-9a-f]{32}$/i.test(event.source?.userId ?? "")) return;
+  const timestamp = typeof event.timestamp === "string" && /^\d+$/.test(event.timestamp)
+    ? Number(event.timestamp) : event.timestamp;
+  if (!Number.isSafeInteger(timestamp) || timestamp <= 0) return;
+  let id = event.webhookEventId;
+  if (typeof id !== "string" || !/^[0-9A-Z]{26}$/i.test(id)) {
+    const messageId = event.message?.id;
+    if (typeof messageId !== "string" || !/^\d{1,40}$/.test(messageId)) return;
+    id = `message:${messageId}`;
+  }
+  return { ...event, timestamp, webhookEventId: id };
 }
 
 export async function syncLineGameEvent(event, message) {
-  if (!eligibleEvent(event)) return;
   if (event.mode === "standby") return { handled: true };
-  return applyLineGameEvent(await getDatabase(), event, message);
+  const verified = lineGameEvent(event);
+  if (!verified) return;
+  return applyLineGameEvent(await getDatabase(), verified, message);
 }
 
 export async function applyLineGameEvent(sql, event, message) {
@@ -46,6 +58,7 @@ export async function applyLineGameEvent(sql, event, message) {
     const rounds = { ...previous?.rounds };
     let activities = account.activities;
     let messages;
+    let session;
     let handled = false;
     if (gameHandlers[mode]) {
       // The map supplies the current round to the existing game handler for this event.
@@ -53,20 +66,29 @@ export async function applyLineGameEvent(sql, event, message) {
       const now = Date.now();
       const timestamp = Math.min(event.timestamp, now);
       handled = await gameHandlers[mode](event, selected === "tone" ? "声調チャレンジ開始" : message, {
-        games,
+        games, timestamp,
         reply: (_token, outgoing) => { messages = outgoing; },
+        recordAnswer(game, answer) {
+          if (!game.answers) return;
+          const lastAt = game.answers.at(-1)?.answered_at;
+          game.answers.push({
+            ...answer, session_id: game.session_id, game_type: mode, level: game.level,
+            question_order: game.questionIndex + 1, answered_at: new Date(timestamp).toISOString(),
+            response_time_ms: timestamp - (lastAt ? Date.parse(lastAt) : game.startedAt),
+          });
+        },
         stageReward: (game) => {
-          const sessionId = `line:${id}`;
-          const progress = calculateProgress(activities, [{
-            type: mode, sessionKey: `${mode}:${sessionId}`, level: game.level, source: "line",
+          // A round in progress during deployment may only have a score.
+          session = lineSession({
+            type: mode, session_id: game.session_id ?? randomUUID(), level: game.level,
             score: game.score, total: game.questions.length, timestamp,
-          }], undefined, false, now);
+            startedAt: game.startedAt, answers: game.answers,
+          });
+          const progress = calculateProgress(activities, completedGames(mode, [session]), undefined, false, now);
           activities = [...progress.activities.values()];
-          const reward = formatStageReward(mode, {
-            session_id: sessionId, score: game.score, total_questions: game.questions.length,
-            completed_at: new Date(timestamp).toISOString(),
-          }, progress);
-          return reward ? `WEBポイント：${reward}` : "";
+          const reward = formatStageReward(mode, session, progress) || "0 pt（全問正解で獲得できます）";
+          const balance = event.source.type === "user" ? `\n使えるポイント：${progress.balance} pt` : "";
+          return `WEBポイント：${reward}${balance}\n学習履歴に保存しました。`;
         },
       });
       if (!handled) return { handled, mode };
@@ -75,14 +97,28 @@ export async function applyLineGameEvent(sql, event, message) {
     }
 
     const eventIds = previous?.timestamp === event.timestamp ? [...previous.eventIds, id] : [id];
-    const state = { mode, rounds, timestamp: event.timestamp, eventIds };
+    const state = {
+      mode, rounds, timestamp: event.timestamp, eventIds,
+      lastCompleted: session?.session_id ?? previous?.lastCompleted,
+    };
     // The round, event ID and points must commit together. Web writes share this revision.
     const changed = await sql`
-      UPDATE chaigo_learning_accounts
-      SET revision = revision + 1, line_game = ${JSON.stringify(state)}::jsonb,
-        activities = ${JSON.stringify(activities)}::jsonb
-      WHERE line_user_id = ${userId} AND revision = ${account.revision}
-      RETURNING revision
+      WITH updated AS (
+        UPDATE chaigo_learning_accounts
+        SET revision = revision + 1, line_game = ${JSON.stringify(state)}::jsonb,
+          activities = ${JSON.stringify(activities)}::jsonb
+        WHERE line_user_id = ${userId} AND revision = ${account.revision}
+        RETURNING line_user_id
+      ), saved AS (
+        INSERT INTO chaigo_learning_sessions (line_user_id, game_type, session_id, completed, data)
+        SELECT line_user_id, ${mode}, ${session?.session_id ?? null}::uuid, true,
+          ${JSON.stringify(session ?? null)}::jsonb || jsonb_build_object('play_count', (
+            SELECT count(*) + 1 FROM chaigo_learning_sessions
+            WHERE line_user_id = ${userId} AND game_type = ${mode} AND completed
+          ))
+        FROM updated WHERE ${Boolean(session)}
+      )
+      SELECT line_user_id FROM updated
     `;
     if (changed.length) return { handled, messages, mode };
   }

@@ -51,8 +51,16 @@ function renderSession(session) {
   top.className = "history-card__top";
   const title = document.createElement("strong");
   title.className = "history-card__title";
+  const label = document.createElement("span");
+  if (session.source === "line") {
+    const source = document.createElement("span");
+    source.className = "history-card__line";
+    source.textContent = "LINE";
+    title.append(source);
+  }
+  title.append(label);
   const titles = { tone: LEVEL_TITLES, pinyin: PINYIN_LEVEL_TITLES, grammar: GRAMMAR_LEVEL_TITLES }[type];
-  ui.text(title, () => {
+  ui.text(label, () => {
     const levelTitle = ui.t(titles[session.level] || `LV${session.level}`);
     const score = session.status === "completed"
       ? `${session.score} / ${session.total_questions} ${ui.t("点")}` : ui.t("進行中");
@@ -60,18 +68,20 @@ function renderSession(session) {
   });
   const date = document.createElement("span");
   date.className = "history-card__date";
-  ui.text(date, () => `${prettyDate(session.started_at)}${session.completed_at ? ` → ${prettyDate(session.completed_at)}` : ""}`);
+  const summaryOnly = session.source === "line" && !session.answers?.length;
+  ui.text(date, () => summaryOnly ? prettyDate(session.completed_at)
+    : `${prettyDate(session.started_at)}${session.completed_at ? ` → ${prettyDate(session.completed_at)}` : ""}`);
   top.append(title, date);
 
   const stats = document.createElement("div");
   stats.className = "history-card__stats";
   [
-    () => ui.t("ラウンド ID {0}", session.session_id),
+    !summaryOnly && (() => ui.t("ラウンド ID {0}", session.session_id)),
     () => ui.t("正答率 {0}", session.status === "completed" ? `${session.accuracy}%` : ui.t("未確定")),
     () => ui.t("正解 {0} / {1}", session.correct_count, session.total_questions),
-    () => ui.t("累計 {0} 回目", session.play_count),
-    () => ui.t("回答記録 {0} 件", (session.answers || []).length),
-  ].forEach((text) => {
+    session.play_count && (() => ui.t("累計 {0} 回目", session.play_count)),
+    !summaryOnly && (() => ui.t("回答記録 {0} 件", (session.answers || []).length)),
+  ].filter(Boolean).forEach((text) => {
     const item = document.createElement("span");
     ui.text(item, text);
     stats.append(item);
@@ -108,7 +118,8 @@ function renderSession(session) {
     item.append(prompt, response);
     answers.append(item);
   }
-  card.append(top, stats, answers);
+  card.append(top, stats);
+  if (answers.childElementCount) card.append(answers);
   return card;
 }
 
@@ -196,7 +207,8 @@ window.addEventListener("chaigo:session-change", () => {
   loadHistory();
 });
 window.ChaiGoMissionProgress.progressChannel?.addEventListener("message", (event) => {
-  if (event.data === "imported") loadHistory();
+  if (event.data === "imported" || event.data === "updated") loadHistory();
 });
 window.addEventListener("pageshow", (event) => { if (event.persisted) loadHistory(); });
+window.ChaiGoLearningSync?.watchLine(loadHistory);
 loadHistory();

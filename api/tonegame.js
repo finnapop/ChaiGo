@@ -1,5 +1,5 @@
 import tone from "../tonegame-data.js";
-import { audioMessage, drawQuestions, finishRound } from "./_line-game.js";
+import { audioMessage, drawQuestions, finishRound, startRound } from "./_line-game.js";
 import { replyToLine } from "./_line-webhook.js";
 
 const games = new Map();
@@ -18,6 +18,8 @@ function newRound(level) {
     // Persist it so the display positions stay the same across webhook calls.
     const choices = tone.answerOptionsFor(question);
     return {
+      id: question.id,
+      audioId: question.audioId,
       audio: question.audio,
       duration: question.duration,
       choices: choices.map(optionLabel),
@@ -63,9 +65,7 @@ export async function handleToneGame(event, message, context = { games, reply: r
   }
   if (level) {
     const game = newRound(level);
-    games.set(userId, game);
-    await reply(event.replyToken, questionMessages(game));
-    return true;
+    return startRound(event, game, questionMessages(game), context);
   }
 
   const game = games.get(userId);
@@ -77,6 +77,11 @@ export async function handleToneGame(event, message, context = { games, reply: r
 
   const question = game.questions[game.questionIndex];
   const correct = Number(input) === question.answer;
+  context.recordAnswer?.(game, {
+    question_id: question.id, audio_id: question.audioId,
+    selected_answer: Number(input), correct_answer: question.answer, is_correct: correct,
+    selected_pattern: game.level > 1 ? choicesFor(question)[Number(input) - 1] : undefined,
+  });
   if (correct) game.score++;
   const feedback = correct ? "🎉 正解！"
     : `❌ 不正解！\n正解は：${digits[question.answer - 1]} ${choicesFor(question)[question.answer - 1]}`;

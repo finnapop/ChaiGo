@@ -434,6 +434,7 @@ historyMore.addEventListener("click", () => {
   renderHistory();
 });
 progressChannel?.addEventListener("message", () => refreshProgress());
+window.ChaiGoLearningSync?.watchLine(() => refreshProgress());
 window.addEventListener("storage", (event) => {
   if (!event.key || gameSources.some(({ storageKey }) => event.key === storageKey)) refreshProgress();
 });

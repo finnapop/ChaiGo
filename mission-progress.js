@@ -71,6 +71,7 @@ function completedGames(type, sessions) {
     .map((session) => ({
       type,
       sessionKey: `${type}:${session.session_id}`,
+      ...(session.source === "line" ? { source: "line" } : {}),
       timestamp: Date.parse(session.completed_at),
       level: session.level,
       score: session.score,

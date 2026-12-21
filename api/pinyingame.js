@@ -1,5 +1,5 @@
 import pinyin from "../pinyingame-data.js";
-import { audioMessage, drawQuestions, finishRound } from "./_line-game.js";
+import { audioMessage, drawQuestions, finishRound, startRound } from "./_line-game.js";
 import { replyToLine } from "./_line-webhook.js";
 
 const games = new Map();
@@ -43,20 +43,24 @@ export async function handlePinyinGame(event, message, context = { games, reply:
     const game = {
       level, questions: drawQuestions(pinyin, level), questionIndex: 0, score: 0, attempts: 0,
     };
-    games.set(userId, game);
-    await reply(event.replyToken, questionMessages(game));
-    return true;
+    return startRound(event, game, questionMessages(game), context);
   }
 
   const game = games.get(userId);
   if (!game) return false;
   const question = game.questions[game.questionIndex];
   if (["音声", "音聲", "おんせい", "聽音", "听音", "audio"].includes(input)) {
+    question.hint_used = true;
     await reply(event.replyToken, [audioMessage(question)]);
     return true;
   }
 
+  if (!input || message.length > 300 || message.includes("\0")) {
+    await reply(event.replyToken, [{ type: "text", text: "声調つきのピンインを入力してね！" }]);
+    return true;
+  }
   const { isCorrect, hasCorrectBase } = pinyin.checkPinyin(question, message);
+  if (context.recordAnswer) (question.answer_attempts ??= []).push({ input: message, is_correct: isCorrect });
   game.attempts++;
   if (!isCorrect && game.attempts === 1) {
     const feedback = hasCorrectBase ? "❌ ピンインは合っているけど、声調が違うよ！" : "❌ おしい！";
@@ -68,6 +72,11 @@ export async function handlePinyinGame(event, message, context = { games, reply:
 
   if (isCorrect) game.score++;
   const correct = pinyin.formattedPinyin(question);
+  context.recordAnswer?.(game, {
+    question_id: pinyin.questionId(question), character: question.char,
+    selected_pinyin: message, correct_pinyin: correct, is_correct: isCorrect,
+    attempts: game.attempts, answer_attempts: question.answer_attempts, hint_used: Boolean(question.hint_used),
+  });
   const feedback = isCorrect
     ? `🎉 正解！\n\n【${question.char}】 → ${correct}\n⭐ 現在のスコア：${game.score} / ${game.questionIndex + 1}`
     : `❌ 残念！\n\n正解：${correct}`;

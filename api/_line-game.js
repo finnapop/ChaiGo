@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import tone from "../tonegame-data.js";
 
 // Serve the same static files as the web games. URL encodes Chinese filenames.
@@ -22,13 +23,26 @@ export function audioMessage(question) {
   return { type: "audio", originalContentUrl, duration: question.duration };
 }
 
+export async function startRound(event, game, messages, context) {
+  if (context.stageReward) {
+    game.session_id = randomUUID();
+    game.startedAt = context.timestamp ?? Date.now();
+    game.answers = [];
+  } else {
+    messages[0].text = "※ 練習モードです。WEBにポイントと学習履歴は保存されません。\n\n" + messages[0].text;
+  }
+  context.games.set(event.source.userId, game);
+  await context.reply(event.replyToken, messages);
+  return true;
+}
+
 export async function finishRound(event, game, feedback, context) {
   const total = game.questions.length;
   const percentage = Math.round(game.score / total * 100);
   const result = percentage === 100 ? "🏆 全問正解！すごい！"
     : percentage >= 66 ? "🎉 いい感じ！あと少しで満点！"
       : "💪 大丈夫！もう一度チャレンジしてみよう！";
-  const reward = context.stageReward?.(game) ?? "";
+  const reward = context.stageReward?.(game) ?? "今回はWEBと同期できなかったため、ポイントと学習履歴は保存されていません。";
   context.games.delete(event.source.userId);
   await context.reply(event.replyToken, [{
     type: "text",
