@@ -32,6 +32,7 @@ test("a guest selects browser storage, and an account cannot reuse another accou
   });
   user = { userId: "account-b" };
   await assert.rejects(accountA.tone.completeSession("round-a"), /アカウントが変わりました/);
+  await assert.rejects(accountA.previewGuest({ sessions: [] }), /アカウントが変わりました/);
   await assert.rejects(accountA.importGuest({ sessions: [] }), /アカウントが変わりました/);
   assert.equal(requests.length, 1);
   const accountB = await window.ChaiGoLearningSync.current();

@@ -1,6 +1,8 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { randomUUID } = require("node:crypto");
+const { readFileSync } = require("node:fs");
+const { runInNewContext } = require("node:vm");
 const { dayKey, learningStats } = require("../mission-progress.js");
 const banks = {
   tone: require("../tonegame-data.js"),
@@ -146,6 +148,83 @@ test("an import retries a revision conflict and a repeated request never credits
   assert.equal(state.history.length, 1);
   assert.equal(progress().balance, 30);
   assert.equal(state.revision, 2);
+});
+
+test("file previews regrade inputs without writing or claiming guest progress", async () => {
+  const { run, state, progress } = await setup([{ id: "prize", type: "race-prize", points: 15 }]);
+  const body = request({
+    sessions: [round("tone"), round("tone"), round("grammar"), round("pinyin")],
+    daily: Array.from({ length: 7 }, (_, i) => stamp(i)),
+    rewards: [{ rewardId: "panda", timestamp: now, equipped: true }],
+    balance: 999,
+  });
+  const before = structuredClone(state);
+  const result = await run({ ...body, operation: "previewGuest" });
+  assert.deepEqual(result, { balance: 15, badges: 1 });
+  assert.deepEqual(state, before);
+  assert.deepEqual(await run({ operation: "guestImportStatus" }), { imported: false });
+  await run(body);
+  assert.equal(progress().balance, result.balance);
+  assert.equal(progress().badges.size, result.badges);
+});
+
+test("a preview on a new LINE account runs only a read query", async () => {
+  const { runLearningOperation } = await import("../api/auth/_learning.js");
+  const readOnly = (parts) => {
+    assert.match(parts.join("?").trim(), /^SELECT revision/);
+    return [];
+  };
+  const data = request({ operation: "previewGuest", sessions: [round("tone")] });
+  assert.deepEqual(await runLearningOperation(readOnly, "fresh", data), { balance: 5, badges: 0 });
+  await assert.rejects(runLearningOperation(readOnly, "fresh", { ...data, sourceId: "" }), { status: 400 });
+});
+
+test("the local file export strips player data and can be previewed on a clean account", async () => {
+  const store = new Map();
+  const activities = [];
+  const localStorage = { getItem: (key) => store.get(key), setItem: (key, value) => store.set(key, value) };
+  const read = (result) => {
+    const request = { result };
+    queueMicrotask(() => request.onsuccess());
+    return request;
+  };
+  const indexedDB = { open: () => read({
+    transaction: (name, mode) => {
+      assert.equal(name, "activities");
+      assert.ok(!mode || mode === "readonly");
+      return { objectStore: () => ({ getAll: () => read(activities) }) };
+    },
+    close() {},
+  }) };
+  const window = { indexedDB };
+  runInNewContext(readFileSync(require.resolve("../mission-progress.js"), "utf8"), {
+    window, indexedDB, localStorage, crypto: { randomUUID },
+  });
+  const { gameSources, readGuestRecords, guestSourceId } = window.ChaiGoMissionProgress;
+  for (const { storageKey, type } of gameSources) {
+    const session = { ...round(type), player_id: "private", score: 99 };
+    store.set(storageKey, JSON.stringify({ mock_mode: true, sessions: [session] }));
+  }
+  for (let i = 0; i < 7; i++) {
+    const kind = gameSources[i % 3].type;
+    const { day, timestamp, response } = stamp(i, kind);
+    activities.push(
+      { day, timestamp, type: "daily", kind, response, correct: true, question: banks[kind].QUESTIONS_BY_LEVEL[1][0] },
+      { day, timestamp, type: "checkin", points: 1000 },
+    );
+  }
+  activities.push({ type: "reward", timestamp: now, rewardId: "panda", equipped: true });
+  const sourceId = guestSourceId();
+  assert.equal(guestSourceId(), sourceId);
+  const file = JSON.stringify(await readGuestRecords());
+  assert.doesNotMatch(file, /private|player_id|score|points|correct_answer/);
+  const { run, state } = await setup();
+  const body = request({ sourceId, ...JSON.parse(file) });
+  assert.deepEqual(await run({ ...body, operation: "previewGuest" }), { balance: 0, badges: 1 });
+  assert.equal(state.guest_import_id, null);
+  await run(body);
+  assert.equal(state.history.length, 3);
+  assert.equal(JSON.stringify(await readGuestRecords()), file);
 });
 
 test("invalid answers, dates and unearned purchases cannot partially import or consume the one-time claim", async () => {

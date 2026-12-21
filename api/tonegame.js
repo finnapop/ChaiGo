@@ -14,8 +14,9 @@ function optionLabel(option) {
 
 function newRound(level) {
   const questions = drawQuestions(tone, level).map((question) => {
-    const choices = tone.shuffle(tone.answerOptionsFor(question));
-    // LINE replies are display positions. Persist the same order across webhook calls.
+    // Keep the data order so LV1 numbers match tones (1 = 第一聲 ... 4 = 第四聲).
+    // Persist it so the display positions stay the same across webhook calls.
+    const choices = tone.answerOptionsFor(question);
     return {
       audio: question.audio,
       duration: question.duration,

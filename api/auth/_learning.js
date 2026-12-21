@@ -122,7 +122,7 @@ function validateOperation(body) {
   }
   if (operation === "race") return requireInput(isRaceAction(action));
   if (operation === "history" || operation === "guestImportStatus") return;
-  if (operation === "importGuest") {
+  if (operation === "importGuest" || operation === "previewGuest") {
     return requireInput(typeof body.sourceId === "string" && uuidPattern.test(body.sourceId)
       && Array.isArray(body.sessions) && Array.isArray(body.daily) && Array.isArray(body.rewards)
       && (body.sessions.length || body.daily.length));
@@ -384,11 +384,12 @@ function readGuestRecords(body, now) {
 
 async function importGuest(sql, userId, body) {
   const sourceId = body.sourceId.toLowerCase();
+  const preview = body.operation === "previewGuest";
   const now = Date.now();
   const guest = readGuestRecords(body, now);
-  await createAccount(sql, userId);
+  if (!preview) await createAccount(sql, userId);
   for (let attempt = 0; attempt < 8; attempt++) {
-    const [account] = await sql`
+    const [account = { activities: [] }] = await sql`
       SELECT revision, activities, guest_import_id, (
         SELECT jsonb_agg(jsonb_build_array(game_type, session_id, completed))
         FROM chaigo_learning_sessions WHERE line_user_id = ${userId}
@@ -398,6 +399,10 @@ async function importGuest(sql, userId, body) {
     if (account.guest_import_id) throw new LearningError(409, "学習記録はすでに引き継ぎ済みです。");
     const merged = mergeGuestProgress(account, guest, now);
     requireInput(merged);
+    if (preview) {
+      const after = calculateProgress(merged.activities, [], undefined, false, now);
+      return { balance: after.balance, badges: after.badges.size };
+    }
     // The account revision, source claim, points and history commit together.
     try {
       const rows = await sql`
@@ -430,7 +435,7 @@ export async function runLearningOperation(sql, userId, body) {
     `;
     return { imported: Boolean(account?.imported) };
   }
-  if (body.operation === "importGuest") return importGuest(sql, userId, body);
+  if (body.operation === "importGuest" || body.operation === "previewGuest") return importGuest(sql, userId, body);
   if (body.operation === "weekly") return weeklyBoard(sql, userId, body.partnerId);
   if (body.operation === "race") return raceRoom(sql, userId, body.action);
   if (body.operation === "history") {

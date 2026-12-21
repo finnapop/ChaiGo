@@ -11,6 +11,38 @@
   const number = new Intl.NumberFormat("ja-JP");
   const radius = 125;
 
+  // file: pages cannot load ES modules or share their storage with the login site.
+  if (location.protocol === "file:") {
+    const save = byId("guest-export");
+    const note = byId("guest-transfer-note");
+    const { readGuestRecords, guestSourceId, dayKey } = window.ChaiGoMissionProgress;
+    save.hidden = false;
+    ui.text(note, "ローカルの記録は自動で同期されません。書き出したファイルを公式サイトのマイページで選んでください。");
+    save.onclick = async () => {
+      save.disabled = true;
+      try {
+        const records = await readGuestRecords();
+        if (!records.sessions.length && !records.daily.length) {
+          ui.text(note, "書き出せる学習記録がありません。学習したブラウザーで開いてください。");
+          return;
+        }
+        const backup = { format: "chaigo-guest-v1", sourceId: guestSourceId(), ...records };
+        const link = document.createElement("a");
+        link.href = URL.createObjectURL(new Blob([JSON.stringify(backup)], { type: "application/json" }));
+        link.download = "ChaiGo-" + dayKey(Date.now()) + ".json";
+        document.body.append(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+        ui.text(note, "公式サイトのマイページで「ファイルから引き継ぐ」を選び、{0} を開いてください。ファイルは他の人と共有しないでください。", link.download);
+      } catch {
+        ui.text(note, "書き出せませんでした。ブラウザーの保存設定を確認してください。");
+      } finally {
+        save.disabled = false;
+      }
+    };
+  }
+
   function svg(tag, attributes) {
     const node = document.createElementNS("http://www.w3.org/2000/svg", tag);
     for (const [name, value] of Object.entries(attributes)) node.setAttribute(name, value);

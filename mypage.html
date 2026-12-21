@@ -76,7 +76,13 @@
               <span>⭐ <strong id="profile-balance"></strong> pt</span>
               <span>🔥 <strong id="profile-streak"></strong> 日連続</span>
             </p>
-            <button id="guest-import-open" type="button" hidden>この端末の学習記録を引き継ぐ</button>
+            <div class="profile__transfer">
+              <button id="guest-export" type="button" hidden>学習記録を書き出す</button>
+              <button id="guest-import-open" type="button" hidden>この端末の学習記録を引き継ぐ</button>
+              <button id="guest-import-file" type="button" hidden>ファイルから引き継ぐ</button>
+              <input id="guest-backup" type="file" accept=".json,application/json" hidden />
+            </div>
+            <p id="guest-transfer-note" role="status"></p>
           </div>
           <a class="btn" href="./missions.html">今日のミッション <span aria-hidden="true">→</span></a>
         </div>

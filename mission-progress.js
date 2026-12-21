@@ -277,6 +277,56 @@ async function readGuestActivities(range) {
   }
 }
 
+// The login callback returns to the home page, which doesn't load the games.
+// Read only their saved rounds and the inputs needed for server-side grading.
+function readSessions({ type, storageKey }) {
+  const raw = localStorage.getItem(storageKey);
+  if (!raw) return [];
+  const store = JSON.parse(raw);
+  if (!store?.mock_mode || !Array.isArray(store.sessions)) throw new Error("Invalid guest history");
+  return store.sessions.map((round) => ({
+    game_type: type, session_id: round.session_id, level: round.level, status: round.status,
+    started_at: round.started_at, completed_at: round.completed_at,
+    question_ids: round.question_ids, total_questions: round.total_questions,
+    answers: round.answers.map((answer) => ({
+      question_id: answer.question_id, question_order: answer.question_order,
+      answered_at: answer.answered_at, response_time_ms: answer.response_time_ms,
+      selected_answer: answer.selected_answer, hint_used: answer.hint_used,
+      answer_attempts: answer.answer_attempts?.map(({ input }) => ({ input })),
+    })),
+  }));
+}
+
+async function readGuestRecords() {
+  const sessions = gameSources.flatMap(readSessions);
+  const activities = await readGuestActivities();
+  const stamps = new Map(activities.filter((entry) => entry.type === "checkin").map((entry) => [entry.day, entry.timestamp]));
+  const daily = [];
+  const rewards = [];
+  for (const entry of activities) {
+    if (entry.type === "daily" && entry.correct) {
+      const { day, kind, question, response, timestamp } = entry;
+      const questionId = kind === "pinyin" ? `lv${question.level}-${question.pinyin}-${question.char}` : question.id;
+      daily.push({ day, kind, questionId, response, timestamp, checkinAt: stamps.get(day) });
+    } else if (entry.type === "reward") {
+      const { rewardId, timestamp, equipped } = entry;
+      rewards.push({ rewardId, timestamp, equipped });
+    }
+  }
+  return { sessions, daily, rewards };
+}
+
+// Repeated exports must carry the same source claim as an in-browser import.
+function guestSourceId() {
+  const key = "chaigo.guest-source";
+  let id = localStorage.getItem(key);
+  if (!id) {
+    id = crypto.randomUUID();
+    localStorage.setItem(key, id);
+  }
+  return id;
+}
+
 function applyProgress(records, games, action, save, includeDaily, banks = {
   tone: window.ChaiGoToneGameData, pinyin: window.ChaiGoPinyinGameData, grammar: window.ChaiGoGrammarData,
 }, now = Date.now()) {
@@ -442,7 +492,7 @@ if (typeof module === "object" && module.exports) {
   module.exports = { applyProgress, gradeDailyAnswer, completedGames, formatStageReward, dayKey, shiftDay,
     learningStats, radarRatios, RADAR_DAYS, weekStart, WEEK, WEEKLY_PRIZES, STREAK_BONUSES, BADGES, REWARDS };
 } else window.ChaiGoMissionProgress = Object.freeze({
-  BADGES, readEquippedBadge, readGuestActivities, readGameHistory, gameSources, progressChannel,
+  BADGES, readEquippedBadge, readGuestActivities, readGuestRecords, guestSourceId, readGameHistory, gameSources, progressChannel,
   TIME_ZONE, TASKS, REWARDS, STAGE_POINTS, DAILY_GAME_LIMIT, STREAK_BONUSES, WEEKLY_PRIZES,
   stageRewardMessage, dayKey, shiftDay, checkinStreaks, learningStats, radarRatios, weekStart, WEEK, updateProgress, loadProgress,
 });

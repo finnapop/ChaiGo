@@ -189,3 +189,13 @@ test("LINE pinyin replay is optional and never consumes an attempt", async () =>
   assert.equal(current().attempts, 1);
   assert.equal(current().questionIndex, 0);
 });
+
+test("LINE tone LV1 lists the options in tone order, so 1 means the first tone", async () => {
+  const { handleToneGame } = await import("../api/tonegame.js");
+  const { send } = lineRound(handleToneGame);
+  for (let i = 0; i < 5; i++) {
+    const messages = await send("LV1");
+    assert.deepEqual(messages.at(-1).text.trim().split("\n").slice(-4).map((line) => line.split(" ")[1]),
+      ["第一声", "第二声", "第三声", "第四声"]);
+  }
+});
