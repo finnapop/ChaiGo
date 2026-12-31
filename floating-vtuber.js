@@ -47,10 +47,33 @@
   ui.attr(characterButton, "aria-label", "切換下一句問候");
 
   const characterImage = document.createElement("img");
-  characterImage.src = "./popup.png";
+  // The partner chosen on vtubers.html (same key as vtubers.js).
+  const partnerColors = {
+    huahua: "#a1efb3",
+    xiaoyin: "#84f5ef",
+    caomei: "#ffcc9c",
+    leijiang: "#c8baff",
+  };
+  function applyPartner() {
+    let id = "";
+    try {
+      id = localStorage.getItem("chaigo.vtubers.partner") || "";
+    } catch {
+      // Fall back to the default partner when storage is unavailable.
+    }
+    const custom = Object.hasOwn(partnerColors, id);
+    characterImage.src = custom ? `./img/partner-${id}.webp` : "./popup.png";
+    characterImage.classList.toggle("is-portrait", custom);
+    if (custom) characterImage.style.setProperty("--fvt-partner", partnerColors[id]);
+    else characterImage.style.removeProperty("--fvt-partner");
+  }
   characterImage.alt = "";
   characterImage.width = 500;
   characterImage.height = 530;
+  applyPartner();
+  window.addEventListener("storage", (event) => {
+    if (event.key === "chaigo.vtubers.partner") applyPartner();
+  });
   characterButton.append(characterImage);
 
   bubbleWrap.append(bubbleLink, closeButton);

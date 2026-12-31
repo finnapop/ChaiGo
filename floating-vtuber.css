@@ -232,3 +232,14 @@
     transition: none;
   }
 }
+
+/* Selected partner (non-default) shown as a round portrait like the default sticker. */
+.floating-vtuber__character img.is-portrait {
+  width: 100px;
+  height: 100px;
+  border: 3px solid var(--fvt-ink);
+  border-radius: 50%;
+  background: var(--fvt-partner, #fff);
+  object-fit: cover;
+  object-position: 50% 18%;
+}

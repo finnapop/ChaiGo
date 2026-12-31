@@ -304,6 +304,7 @@
 .count label:hover span { box-shadow: inset 0 0 0 1px; }
 .race-actions { gap: 16px; }
 .btn { min-height: 58px; border-radius: 14px; box-shadow: 4px 4px var(--ink); }
+.race-actions .btn:focus, .race-actions .btn:focus-visible { outline: none; }
 .race-start { background: var(--yellow); font-size: 21px; font-weight: 900; padding-inline: 24px; }
 #friends { background: var(--nav-pink); }
 #announcement { font-weight: 900; font-size: clamp(18px, 2vw, 24px); }

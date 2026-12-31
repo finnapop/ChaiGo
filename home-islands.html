@@ -376,51 +376,59 @@
       }
 
       .island-detail {
-        position: relative;
+        position: absolute;
+        z-index: 8;
+        right: auto;
+        bottom: 14px;
+        left: 14px;
+        width: min(560px, calc(100% - 28px));
+        max-height: 48%;
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
-        gap: 8px 22px;
-        margin-top: 24px;
-        padding: 22px 24px;
-        border: var(--border);
-        border-radius: 22px;
+        gap: 6px 10px;
+        margin: 0;
+        padding: 11px 12px;
+        overflow: auto;
+        border: 2px solid var(--ink);
+        border-radius: 14px;
         background: #fff;
-        box-shadow: var(--hard-shadow);
+        box-shadow: 3px 3px 0 var(--ink);
       }
 
       .island-detail[hidden] { display: none; }
-      .island-detail__content { min-width: 0; padding-right: 54px; }
+      .island-detail__content { min-width: 0; padding-right: 46px; }
       .island-detail__eyebrow { margin: 0 0 4px; font-size: 11px; font-weight: 900; letter-spacing: .12em; }
-      .island-detail h2 { margin: 0 0 6px; font-size: clamp(23px, 3vw, 32px); }
-      .island-detail__copy { max-width: 64ch; margin: 0 0 10px; font-weight: 700; }
-      .island-detail__topics { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
-      .island-detail__topics li { padding: 5px 9px; border: 2px solid var(--ink); border-radius: 999px; background: var(--cream); font-size: 12px; font-weight: 900; }
+      .island-detail h2 { margin: 0 0 6px; font-size: 20px; }
+      .island-detail__copy { max-width: 64ch; margin: 0 0 6px; font-size: 12px; font-weight: 700; }
+      .island-detail__topics { display: flex; flex-wrap: wrap; gap: 5px; margin: 0; padding: 0; list-style: none; }
+      .island-detail__topics li { padding: 3px 7px; border: 2px solid var(--ink); border-radius: 999px; background: var(--cream); font-size: 10px; font-weight: 900; }
       .island-detail__actions { display: flex; align-items: center; gap: 10px; }
       .island-detail__start, .island-detail__close {
         display: inline-flex;
-        min-height: 46px;
+        min-height: 38px;
         align-items: center;
         justify-content: center;
         gap: 8px;
-        padding: 9px 15px;
-        border: var(--border);
-        border-radius: 14px;
+        padding: 6px 10px;
+        border: 2px solid var(--ink);
+        border-radius: 10px;
         background: var(--yellow);
-        box-shadow: 4px 4px 0 var(--ink);
+        box-shadow: 2px 2px 0 var(--ink);
         color: var(--ink);
         font: inherit;
+        font-size: 12px;
         font-weight: 900;
         white-space: nowrap;
         cursor: pointer;
       }
       .island-detail__close {
         position: absolute;
-        top: 14px;
-        right: 14px;
-        min-width: 46px;
-        padding: 8px;
+        top: 7px;
+        right: 7px;
+        min-width: 38px;
+        padding: 6px;
         background: #fff;
-        font-size: 20px;
+        font-size: 16px;
       }
       .island-detail__start:hover, .island-detail__close:hover { transform: translate(-1px, -1px); }
       .island-detail__start:focus-visible, .island-detail__close:focus-visible {
@@ -521,7 +529,7 @@
         .island-card__english { margin: 2px 0 4px; }
         .island-card p { margin: 0; font-size: 12px; }
         .island-card__action { grid-column: 2; margin-top: 8px; justify-self: start; }
-        .island-detail { grid-template-columns: 1fr; gap: 12px; padding: 18px; }
+        .island-detail { grid-template-columns: 1fr; gap: 6px 10px; padding: 11px 12px; }
         .island-detail__actions { justify-content: flex-start; }
       }
 
@@ -582,9 +590,10 @@
       html[data-embed="hero"] .island-detail {
         position: absolute;
         z-index: 8;
-        right: 10px;
-        bottom: 10px;
-        left: 10px;
+        right: auto;
+        bottom: 30px;
+        left: 50%;
+        width: min(560px, calc(100% - 20px));
         max-height: 48%;
         gap: 6px 10px;
         margin: 0;
@@ -593,6 +602,7 @@
         border-width: 2px;
         border-radius: 14px;
         box-shadow: 3px 3px 0 var(--ink);
+        transform: translateX(-50%);
       }
 
       html[data-embed="hero"] .island-detail h2 { font-size: 20px; }
@@ -706,20 +716,19 @@
               <span class="world-controls-hint__details">左ドラッグで視点を回転、右ドラッグで位置を移動。地図をクリックすると、スクロールで拡大・縮小できます。</span>
             </button>
           </div>
+          <section class="island-detail" id="islandDetail" aria-live="polite" hidden>
+            <div class="island-detail__content">
+              <p class="island-detail__eyebrow" id="islandDetailEyebrow">ISLAND GUIDE</p>
+              <h2 id="islandDetailTitle"></h2>
+              <p class="island-detail__copy" id="islandDetailCopy"></p>
+              <ul class="island-detail__topics" id="islandDetailTopics"></ul>
+            </div>
+            <div class="island-detail__actions">
+              <a class="island-detail__start" id="islandDetailStart" href="#">学習を始める <span aria-hidden="true">→</span></a>
+            </div>
+            <button class="island-detail__close" id="islandDetailClose" type="button" aria-label="島の説明を閉じる">×</button>
+          </section>
         </div>
-
-        <section class="island-detail" id="islandDetail" aria-live="polite" hidden>
-          <div class="island-detail__content">
-            <p class="island-detail__eyebrow" id="islandDetailEyebrow">ISLAND GUIDE</p>
-            <h2 id="islandDetailTitle"></h2>
-            <p class="island-detail__copy" id="islandDetailCopy"></p>
-            <ul class="island-detail__topics" id="islandDetailTopics"></ul>
-          </div>
-          <div class="island-detail__actions">
-            <a class="island-detail__start" id="islandDetailStart" href="#">学習を始める <span aria-hidden="true">→</span></a>
-          </div>
-          <button class="island-detail__close" id="islandDetailClose" type="button" aria-label="島の説明を閉じる">×</button>
-        </section>
 
         <nav class="island-list" aria-label="島と学習内容">
           <a class="island-card" href="./tonegame_pc.html" aria-label="声調ゲームを始める">
