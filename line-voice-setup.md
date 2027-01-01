@@ -13,11 +13,11 @@ LINE 語音先經 STT 辨識，再由 Dify 產生答覆。伺服器用 [Realtime
 | 來源 | Blob 副檔名 | Content-Type | LINE 時長 |
 | --- | --- | --- | --- |
 | OpenAI TTS 或 RVC 失敗 | `.mp3` | `audio/mpeg` | 依解碼取樣數及取樣率計算 |
-| 草莓 RVC | `.m4a` | `audio/mp4` | 依 FFmpeg 產生的 M4A 播放時長計算 |
+| ichigo RVC | `.m4a` | `audio/mp4` | 依 FFmpeg 產生的 M4A 播放時長計算 |
 
 程式保留成功轉換的 AAC 原檔，使用公開 HTTPS 網址和毫秒時長送出一則 [LINE Audio Message](https://developers.line.biz/en/reference/messaging-api/#audio-message)。請勿公開分享音檔網址。
 
-## 在 Mac 啟動草莓 API
+## 在 Mac 啟動 ichigo API
 
 API 位於 Mac 上的 RVC WebUI 專案，與 Vercel 的 LINE Bot 分開執行。此機已建立 `~/.config/chaigo/rvc-api-key`，權限為 `600`。若另有設定 `RVC_API_KEY`，程式會優先使用該環境變數。請勿將金鑰放進有 Git 追蹤的 RVC `.env`、網址、前端或聊天訊息。
 
@@ -26,9 +26,9 @@ cd ~/Desktop/RVC-WebUI-MacOS
 .venv/bin/python api_chai.py
 ```
 
-等候出現 `Uvicorn running on http://127.0.0.1:8000`。使用單一 worker，勿開啟 reload 或多個 workers。啟動日誌應顯示 `女声-草莓.pth`、`女声-草莓.index` 和向量數。成功轉換時會記錄 `index_used`、`pitch=+5`、`f0=rmvpe` 和處理秒數。
+等候出現 `Uvicorn running on http://127.0.0.1:8000`。使用單一 worker，勿開啟 reload 或多個 workers。啟動日誌應顯示 `ichigo.pth`、`ichigo.index` 和向量數。成功轉換時會記錄 `index_used`、`pitch=+5`、`f0=rmvpe` 和處理秒數。
 
-草莓設定使用 `assets/weights/女声-草莓.pth`、`assets/indices/女声-草莓.index`，Pitch +5、RMVPE、Index rate 1.0、RMS mix 1.0、Filter radius 3、Resample 0、Protect 0.33。先設定 OMP、OpenBLAS 及 Accelerate 各使用一條執行緒，再載入推論函式庫。FFmpeg 輸出 AAC，目標位元率 128 kbps。
+ichigo 設定使用 `assets/weights/ichigo.pth`、`assets/indices/ichigo.index`，Pitch +5、RMVPE、Index rate 1.0、RMS mix 1.0、Filter radius 3、Resample 0、Protect 0.33。先設定 OMP、OpenBLAS 及 Accelerate 各使用一條執行緒，再載入推論函式庫。FFmpeg 輸出 AAC，目標位元率 128 kbps。
 
 ## 本機驗證
 
@@ -84,7 +84,7 @@ LINE Bot 會在伺服器端讀取 `process.env.RVC_API_URL`。本機 RVC 的設�
 
 | source | 上傳內容 | 判讀 |
 | --- | --- | --- |
-| `rvc` | M4A | 草莓 API 成功，保留 AAC 原檔 |
+| `rvc` | M4A | ichigo API 成功，保留 AAC 原檔 |
 | `fallback` | 原始 MP3 | 已啟用 RVC，因錯誤或時間不足而改用 TTS |
 | `tts` | 原始 MP3 | 未啟用 RVC，不發送轉換請求 |
 

@@ -249,7 +249,7 @@ export default async function handler(req, res) {
               type: "text",
               text:
                 "💗 好呀～來跟華語娘聊天吧！\n\n" +
-                "今天想聊什麼？\n\n※ 音声返信はAIが生成します。"
+                "今天想聊什麼？"
             }
           ]
         );

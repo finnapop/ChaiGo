@@ -243,7 +243,7 @@ test("LINE uploads each RVC M4A unchanged or falls back to one original TTS MP3"
     return replies[count].messages;
   }
   const [greeting] = await send({ type: "text", text: "チャット START！" });
-  assert.match(greeting.text, /音声返信はAI/);
+  assert.doesNotMatch(greeting.text, /音声返信はAI/);
   assert.deepEqual(await send({ type: "text", text: "哈囉" }), [{ type: "text", text: "你好！" }]);
   assert.deepEqual(queries, ["哈囉"]);
   assert.equal(speech.length, 0);
